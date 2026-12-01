@@ -1,28 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../AppContext.js';
-import { CATS, CHARS, charName } from '../lib/categories.js';
+import { CATS } from '../lib/categories.js';
 import { CUR } from '../lib/dates.js';
 import { inr, parseAmt } from '../lib/format.js';
 import { stats } from '../lib/calc.js';
 import { backupText, downloadCsv, parseBackup } from '../lib/backup.js';
-import { lsClear, saveLsChar, saveTimeMode, timeMode } from '../lib/storage.js';
+import { lsClear } from '../lib/storage.js';
 import NumField from '../components/NumField.jsx';
-
-const TIMES = [
-  ['auto', 'Asli', 'Ghadi ke hisaab'],
-  ['day', 'Din', 'Hamesha din'],
-  ['dusk', 'Shaam', 'Sunset'],
-  ['night', 'Raat', 'Lights on'],
-];
-
-function PickRow({ label, cols, children }) {
-  return (
-    <div className="field">
-      <label>{label}</label>
-      <div className="chars" role="group" aria-label={label} style={cols ? { gridTemplateColumns: `repeat(${cols},minmax(0,1fr))` } : undefined}>{children}</div>
-    </div>
-  );
-}
 
 function DataTools() {
   const { data, mode, month, apply, toast, startOwn, setMonth } = useApp();
@@ -104,12 +88,11 @@ function DataTools() {
 }
 
 export default function SetupPanel() {
-  const { data, mode, month, apply, toast, scene } = useApp();
+  const { data, mode, month, apply, toast } = useApp();
   const st = data.settings;
   const budget = st.income - st.goal;
   const sumB = CATS.reduce((s, c) => s + (+st.budgets[c.id] || 0), 0);
   const xi = stats(data, month).extraInc;
-  const [time, setTime] = useState(timeMode());
   const off = Math.abs(sumB - budget) > 500;
 
   const demoNote = () => mode === 'demo' && toast('Example data mein badlaav save nahi hote. "Apna data shuru karo" dabao.');
@@ -125,30 +108,10 @@ export default function SetupPanel() {
     apply({ type: 'setBudget', id, value: n });
     demoNote();
   };
-  const pickChar = (id) => {
-    apply({ type: 'setChar', id });
-    saveLsChar(id);
-    toast(charName(id) + ' ab tumhari building sambhalega.');
-  };
-  const pickTime = (id) => {
-    saveTimeMode(id);
-    scene && scene.setTimeMode && scene.setTimeMode(id);
-    setTime(id);
-  };
 
   return (
     <>
       <div className="panel-head"><h3>Setup</h3><p className="sub">{mode === 'demo' ? 'Example data ki settings' : 'Har badlaav apne aap save hota hai'}</p></div>
-      <PickRow label="Tumhara character">
-        {CHARS.map((c) => (
-          <button key={c.id} className="charbtn" aria-pressed={st.char === c.id} onClick={() => pickChar(c.id)}><b>{c.n}</b><small>{c.d}</small></button>
-        ))}
-      </PickRow>
-      <PickRow label="Duniya ka time" cols={4}>
-        {TIMES.map(([id, n, d]) => (
-          <button key={id} className="charbtn" aria-pressed={time === id} onClick={() => pickTime(id)}><b>{n}</b><small>{d}</small></button>
-        ))}
-      </PickRow>
       <div className="grid2">
         <div className="field"><label htmlFor="sInc">Monthly income (₹)</label><NumField id="sInc" value={st.income} onChange={setNum('income')} /></div>
         <div className="field"><label htmlFor="sGoal">Har mahine bachat goal (₹)</label><NumField id="sGoal" value={st.goal} onChange={setNum('goal')} /></div>

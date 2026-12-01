@@ -1,31 +1,31 @@
 import { mName } from '../lib/dates.js';
+import { adviceLine } from '../lib/calc.js';
 import { inr } from '../lib/format.js';
 import InfoButton from './InfoButton.jsx';
 
-/** Health pill, score and the one-line "why". `ws` is the (possibly what-if) stats shown. */
-export default function Hud({ s, ws, T, wiOn, goal }) {
+/** Budget health: score, tier, one line of advice and the why. `ws` may be the what-if stats. */
+export default function Hud({ data, s, ws, T, wiOn }) {
+  const goal = data.settings.goal;
+  const pct = Math.round(ws.health * 100);
   return (
-    <section className="hud" aria-live="polite">
-      <span className="pill glass" style={{ '--pc': T.c }}>
-        <i></i>
-        <span>{T.t}</span>
-        <InfoButton k="health" label="Health score" style={{ position: 'static', marginLeft: 2 }} />
-      </span>
-      <div className="score num">{Math.round(ws.health * 100)}<small>/100</small></div>
+    <section className="hud card" aria-live="polite">
+      <InfoButton k="health" label="Budget health" />
+      <span className="hud-l">Budget health{wiOn && <em className="wi-badge">What-if</em>}</span>
+      <div className="hud-top">
+        <div className="score num">{pct}<small>/100</small></div>
+        <span className="pill" style={{ '--pc': T.c }}><i></i>{T.t}</span>
+      </div>
+      <div className="meter"><div style={{ width: pct + '%', background: T.c }}></div></div>
+      {s.hasData && <p className="advice">{adviceLine(data, ws)}</p>}
       <p className="why">
         {s.isCur ? (
-          <>
-            Health <b>month-end anumaan</b> pe based hai: is pace pe <b>{inr(ws.projected)}</b> kharch hoga, budget <b>{inr(s.budget)}</b> hai (income {inr(s.income)} − bachat goal {inr(goal)}).
-          </>
+          <>Is pace pe mahine mein <b>{inr(ws.projected)}</b> kharch hoga. Budget <b>{inr(s.budget)}</b> hai (income {inr(s.income)} − bachat goal {inr(goal)}).</>
         ) : s.hasData ? (
-          <>
-            <b>{mName(s.k)}</b> ki building. Health final kharche pe based hai.
-          </>
+          <><b>{mName(s.k)}</b> ka record, final kharche pe based.</>
         ) : (
           'Is mahine ka koi data nahi hai.'
         )}
       </p>
-      <span className="wi-badge" hidden={!wiOn}>What-if preview</span>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useApp } from '../AppContext.js';
-import { CAT, CATS, floorOf, guessCat } from '../lib/categories.js';
+import { CAT, CATS, guessCat } from '../lib/categories.js';
 import { TODAY } from '../lib/dates.js';
 import { inr, parseAmt, uid } from '../lib/format.js';
 import { stats } from '../lib/calc.js';
@@ -9,7 +9,7 @@ import AccountChips from './AccountChips.jsx';
 import { defaultAcc, groupOf } from '../lib/money.js';
 
 export default function AddForm() {
-  const { data, bal, mode, month, apply, setMonth, toast, scene, onFormFocus, onFormSubmitted } = useApp();
+  const { data, bal, mode, month, apply, setMonth, toast, onFormSubmitted } = useApp();
   const [type, setType] = useState('e');
   const [cat, setCat] = useState('food');
   const [catManual, setCatManual] = useState(false);
@@ -64,10 +64,6 @@ export default function AddForm() {
     const label = isX ? 'transfer: ' + name(fromAcc) + ' → ' + name(toAcc) + ' (kharche mein nahi gina)' : isExp ? CAT[item.c].n + ' mein' : 'income mein';
     const hTxt = Math.round(before * 100) !== Math.round(after * 100) && !wasDemo ? ' · Health ' + Math.round(before * 100) + ' → ' + Math.round(after * 100) : '';
     if (fromAcc && !wasDemo && fromAcc !== data.settings.lastAcc && !isX) apply({ type: 'setSettings', patch: { lastAcc: fromAcc } });
-    if (scene && scene.react && !isX) {
-      if (!isExp) scene.react('income');
-      else scene.react('expense', { floor: floorOf(item.c), over: stats(next.data, mk).projByCat[item.c] > (next.data.settings.budgets[item.c] || 0) });
-    }
     toast((wasDemo ? 'Apna data shuru! ' : '') + inr(a) + ' ' + label + ' add hua' + hTxt, () => apply({ type: 'removeTx', mk, id: item.id }));
     setAmt('');
     setNote('');
@@ -88,7 +84,7 @@ export default function AddForm() {
       </div>
       <div className="amount">
         <span>₹</span>
-        <NumField id="amt" ref={amtRef} className="" value={amt} onChange={setAmt} placeholder="0" aria-label="Amount (sirf number)" onFocus={onFormFocus} />
+        <NumField id="amt" ref={amtRef} className="" value={amt} onChange={setAmt} placeholder="0" aria-label="Amount (sirf number)" />
       </div>
       <div className="cats" role="group" aria-label="Category" hidden={!isExp}>
         {CATS.map((c) => (
@@ -107,7 +103,7 @@ export default function AddForm() {
       <div className="row2">
         <div className="field">
           <label htmlFor="note">Kya tha?</label>
-          <input className="inp" id="note" placeholder={isExp ? 'Swiggy, chai, Uber…' : isX ? 'Card bill, SIP…' : 'Freelance, bonus, cashback…'} maxLength={60} value={note} onChange={(e) => onNote(e.target.value)} onFocus={onFormFocus} />
+          <input className="inp" id="note" placeholder={isExp ? 'Swiggy, chai, Uber…' : isX ? 'Card bill, SIP…' : 'Freelance, bonus, cashback…'} maxLength={60} value={note} onChange={(e) => onNote(e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="date">Date</label>

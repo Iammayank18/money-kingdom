@@ -93,7 +93,7 @@ export function explain(key, data, month) {
           R('=', 'Budget ka', Math.round(ratio * 100) + '%'),
           R('→', 'Health', Math.round(s.health * 100) + '/100', 'tot'),
         ],
-        n: 'Scale: budget ka 70% ya kam = 100 · 100% (budget barabar) = 50 · 130% ya zyada = 0. Beech mein seedhi line. 80+ Mazboot, 55+ Theek, 30+ Daraarein, us se neeche building girti hai.',
+        n: 'Scale: budget ka 70% ya kam = 100 · 100% (budget barabar) = 50 · 130% ya zyada = 0. Beech mein seedhi line. 80+ Mazboot, 55+ Theek hai, 30+ Dhyaan do, us se neeche Budget se bahar.',
       };
     }
     case 'loan': {

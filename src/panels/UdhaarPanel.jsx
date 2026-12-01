@@ -70,7 +70,7 @@ function LoanCard({ loan: l, partOpen, onAct }) {
 }
 
 export default function UdhaarPanel() {
-  const { data, bal, mode, apply, toast, scene, udForm: form, setUdForm: setForm, partId, setPartId } = useApp();
+  const { data, bal, mode, apply, toast, udForm: form, setUdForm: setForm, partId, setPartId } = useApp();
   const liquid = data.accounts.filter((a) => groupOf(a) === 'liquid');
   const udAcc = liquid.some((a) => a.id === form.acc) ? form.acc : (liquid[0] || {}).id || '';
   const L = data.loans;
@@ -82,7 +82,6 @@ export default function UdhaarPanel() {
     setForm((f) => ({ ...f, [k]: v }));
     setErr(null);
   };
-  const react = (kind) => scene && scene.react && scene.react(kind);
 
   // `fn` maps the loan list to its new value, `undo` maps it back. Both are applied to the live list,
   // so undoing one change never clobbers a different change made since.
@@ -107,7 +106,6 @@ export default function UdhaarPanel() {
     const l = { id: uid(), dir: form.dir, who: who.slice(0, 40), a, d: d > TODAY ? TODAY : d, due: form.due, n: form.n.trim().slice(0, 60), paid: [] };
     if (udAcc && !wasDemo) l.acc = udAcc;
     setForm(blankForm(form.dir));
-    react(l.dir === 'diya' ? 'loanGive' : 'loanBack');
     save((ls) => [...ls, l], (ls) => ls.filter((x) => x.id !== l.id), (wasDemo ? 'Apna data shuru! ' : '') + inr(a) + ' ' + (l.dir === 'diya' ? who + ' ko diya' : who + ' se liya') + ' likh liya. Kharche mein nahi gina.');
   };
 
@@ -121,14 +119,12 @@ export default function UdhaarPanel() {
     const lent = l.dir === 'diya';
     const left = leftOf(l);
     if (kind === 'full') {
-      react(lent ? 'loanBack' : 'loanGive');
       setPartId(null);
       save(swap(l.id, { ...l, paid: [...(l.paid || []), { d: TODAY, a: left }], closed: true }), back, lent ? inr(left) + ' ' + l.who + ' se wapas aaya. Hisaab barabar!' : inr(left) + ' ' + l.who + ' ko lauta diya. Hisaab barabar!');
     } else if (kind === 'part') {
       setPartId(partId === l.id ? null : l.id);
     } else if (kind === 'partSave') {
       if (!(amount > 0)) return;
-      react(lent ? 'loanBack' : 'loanGive');
       const amt = Math.min(amount, left);
       const next = { ...l, paid: [...(l.paid || []), { d: TODAY, a: amt }], closed: amt >= left ? true : l.closed };
       setPartId(null);

@@ -17,26 +17,3 @@ export function guessCat(note) {
   for (const c of CATS) for (const k of c.kw) if (s.includes(k)) return c.id;
   return null;
 }
-
-export const CHARS = [
-  { id: 'gullu', n: 'Gullu', d: 'Zinda gullak' },
-  { id: 'chhotu', n: 'Chhotu', d: 'Chhota robot' },
-  { id: 'babu', n: 'Babu', d: 'Apna seth' },
-];
-export const charName = (id) => (CHARS.find((c) => c.id === id) || CHARS[0]).n;
-
-/** Tower floors, bottom to top, and the categories each one represents. */
-export const FLOORS = [
-  { cats: ['rent'] },
-  { cats: ['bills'] },
-  { cats: ['groc'] },
-  { cats: ['food'] },
-  { cats: ['travel'] },
-  { cats: ['shop'] },
-  { cats: ['fun', 'health', 'other'] },
-];
-export const FLOOR_NAMES = ['Ground floor', '1st floor', '2nd floor', '3rd floor', '4th floor', '5th floor', '6th floor'];
-export const floorOf = (c) => {
-  const i = FLOORS.findIndex((f) => f.cats.includes(c));
-  return i < 0 ? 6 : i;
-};

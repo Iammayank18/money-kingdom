@@ -1,7 +1,4 @@
 const LS = 'paisaMahal.v1';
-const LSC = 'paisaMahal.char';
-const LST = 'paisaMahal.time';
-const LSH = 'paisaMahal.hint3d';
 
 // localStorage can throw (private mode, blocked site data), so every access is guarded.
 const get = (k) => {
@@ -19,10 +16,6 @@ const set = (k, v) => {
   }
 };
 
-export const lsChar = () => get(LSC) || null;
-export const saveLsChar = (c) => set(LSC, c);
-export const timeMode = () => get(LST) || 'auto';
-export const saveTimeMode = (m) => set(LST, m);
 
 export function lsSave(data) {
   set(LS, JSON.stringify({ settings: data.settings, months: data.months, loans: data.loans, accounts: data.accounts }));
@@ -42,11 +35,4 @@ export function lsClear() {
   } catch {
     /* nothing to clear */
   }
-}
-
-/** True the first time it is called on this browser. */
-export function takeHint3d() {
-  if (get(LSH)) return false;
-  set(LSH, '1');
-  return true;
 }

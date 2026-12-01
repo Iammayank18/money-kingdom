@@ -1,10 +1,9 @@
-import { CAT, CHARS, defaultBudgets } from './categories.js';
+import { CAT, defaultBudgets } from './categories.js';
 import { uid } from './format.js';
 import { TODAY } from './dates.js';
 import { monthItems } from './calc.js';
 import { cleanLoan } from './loans.js';
 import { ACC_TYPE } from './money.js';
-import { lsChar } from './storage.js';
 
 export const backupText = (data) =>
   JSON.stringify({ app: 'paisa-mahal', v: 3, settings: data.settings, months: data.months, loans: data.loans, accounts: data.accounts });
@@ -16,7 +15,7 @@ export function cleanSettings(x) {
   s.budgets = { ...defaultBudgets(), ...(s.budgets || {}) };
   s.recurring = Array.isArray(s.recurring) ? s.recurring : [];
   s.started = true;
-  if (!CHARS.some((c) => c.id === s.char)) s.char = lsChar() || 'gullu';
+  delete s.char;
   return s;
 }
 

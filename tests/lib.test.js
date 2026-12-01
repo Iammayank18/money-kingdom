@@ -53,7 +53,7 @@ describe('stats', () => {
   });
   it('maps health to tiers', () => {
     expect(tier(0.9).t).toBe('Mazboot');
-    expect(tier(0.1).t).toBe('Building gir rahi!');
+    expect(tier(0.1).t).toBe('Budget se bahar');
   });
 });
 

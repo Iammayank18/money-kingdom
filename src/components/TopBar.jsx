@@ -4,7 +4,7 @@ export default function TopBar({ mode, month, startMonth, onMonth }) {
   const start = startMonth < CUR ? startMonth : CUR;
   return (
     <header className="top">
-      <div className="logo glass"><b>₹</b>Paisa Mahal</div>
+      <div className="logo"><b>₹</b><span>Paisa Mahal</span></div>
       <div className="monthnav glass" role="group" aria-label="Mahina chuno">
         <button aria-label="Pichla mahina" disabled={month <= start} onClick={() => onMonth(addMonth(month, -1))}>‹</button>
         <span className="num">{mName(month)}</span>

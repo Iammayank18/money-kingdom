@@ -1,7 +1,6 @@
 import { CUR, NOW, addMonth, dim, pad, daysAgo, daysAhead } from './dates.js';
 import { mulberry } from './format.js';
 import { defaultBudgets } from './categories.js';
-import { lsChar } from './storage.js';
 
 /** Example data shown until the user starts their own. Seeded, so it is stable per day. */
 export function makeDemo() {
@@ -32,7 +31,6 @@ export function makeDemo() {
     if(off===-2)items.push({id:'dinc'+off,d:k+'-18',a:6000,c:'inc',n:'Freelance project',t:'i'});
     months[k]=items;
   }
-  settings.char=lsChar()||'gullu';
   const ago = daysAgo, ahead = daysAhead;
   const loans=[
     {id:'L1',dir:'diya',who:'Rahul',a:5000,d:ago(12),due:ahead(30),n:'Bike service ke liye',paid:[]},
@@ -48,7 +46,7 @@ export function makeDemo() {
     {id:'A5',n:'Emergency fund',type:'savings',opening:36000,since,limit:0,dueDay:0,target:100000}];
   return {settings,months,loans,accounts,demo:true};
 }
-/** Blank own-data state; keeps income, goal and character from whatever was showing. */
+/** Blank own-data state; keeps income and goal from whatever was showing. */
 export function freshState(prev) {
   const ps = prev && prev.settings;
   return {
@@ -59,7 +57,6 @@ export function freshState(prev) {
       startMonth: CUR,
       recurring: [],
       started: true,
-      char: (ps && ps.char) || lsChar() || 'gullu',
     },
     months: {},
     loans: [],

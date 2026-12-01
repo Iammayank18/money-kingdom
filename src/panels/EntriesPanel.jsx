@@ -65,7 +65,7 @@ export default function EntriesPanel() {
         {head}
         {chips}
         <Empty title="Abhi koi entry nahi">
-          {month === CUR ? 'Upar se pehla kharcha add karo. Babu wait kar raha hai.' : 'Is mahine ka koi record nahi hai.'}
+          {month === CUR ? 'Pehla kharcha add karo, yahan dikhega.' : 'Is mahine ka koi record nahi hai.'}
         </Empty>
       </>
     );

@@ -18,7 +18,7 @@ export default function WhatIfPanel() {
         <h3>What-if</h3>
         <button className="btn sm soft" onClick={() => setWi({})}>Reset</button>
       </div>
-      <p className="sub">Category ka kharcha kam ya zyada karke dekho. Building aur Babu turant badlenge. Rent aur fixed bills isme nahi hain.</p>
+      <p className="sub">Category ka kharcha kam ya zyada karke dekho. Health aur month-end turant badlenge. Rent aur fixed bills isme nahi hain.</p>
       <div className="wi">
         {!cats.length && <Empty title="Abhi kuch nahi">Kuch kharche add karo, fir yahan khelo.</Empty>}
         {cats.map((c) => {

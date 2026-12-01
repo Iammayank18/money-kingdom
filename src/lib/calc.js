@@ -124,8 +124,8 @@ export const spentUpTo = (data, k, day) =>
 export function tier(h) {
   if (h > 0.8) return { t: 'Mazboot', c: 'var(--good)' };
   if (h > 0.55) return { t: 'Theek hai', c: 'var(--ok)' };
-  if (h > 0.3) return { t: 'Daraarein aa rahi', c: 'var(--warn)' };
-  return { t: 'Building gir rahi!', c: 'var(--bad)' };
+  if (h > 0.3) return { t: 'Dhyaan do', c: 'var(--warn)' };
+  return { t: 'Budget se bahar', c: 'var(--bad)' };
 }
 
 /** The category furthest over its budget (projected), or undefined. */
@@ -136,19 +136,19 @@ export function topOver(data, s) {
     .sort((a, b2) => b2.r - a.r)[0];
 }
 
-export function babuLine(data, s) {
+export function adviceLine(data, s) {
   const h = s.health;
   const o = topOver(data, s);
   const goal = data.settings.goal;
   if (!s.isCur) {
     if (s.saved >= goal) return 'Is mahine ' + inr(s.saved) + ' bache. Goal poora, party toh banti hai!';
     if (s.saved > 0) return 'Is mahine sirf ' + inr(s.saved) + ' bache. Goal ' + inr(goal) + ' tha. Agla mahina better!';
-    return 'Is mahine ' + inr(-s.saved) + ' zyada kharch ho gaya. Building ab tak hil rahi hai.';
+    return 'Is mahine kamai se ' + inr(-s.saved) + ' zyada kharch ho gaya.';
   }
-  if (h > 0.8) return s.k.charCodeAt(6) % 2 ? 'Sab set hai! Aaj chai meri taraf se.' : 'Building mazboot, jeb bhari. Aise hi chalao!';
-  if (h > 0.55) return o ? 'Theek chal raha hai, bas ' + o.c.n + ' pe nazar rakhna.' : 'Theek chal raha hai. Thoda aur bachao toh suit wapas aa jaayega.';
-  if (h > 0.3) return o ? o.c.n + ' budget ka ' + Math.round(o.r * 100) + '% ho jaayega. Deewar mein daraar aa gayi!' : 'Bhai, thoda haath rok. Daraarein dikh rahi hain.';
-  return o ? 'Jeb khaali! ' + o.c.n + ' ne building hila di. Ab ghar ka khaana.' : 'Jeb khaali, building tedhi. Ab sirf zaroori kharcha!';
+  if (h > 0.8) return 'Sab control mein hai. Aise hi chalao!';
+  if (h > 0.55) return o ? 'Theek chal raha hai, bas ' + o.c.n + ' pe nazar rakhna.' : 'Theek chal raha hai. Thoda aur bachaoge toh goal pakka.';
+  if (h > 0.3) return o ? o.c.n + ' is pace pe budget ka ' + Math.round(o.r * 100) + '% ho jaayega. Thoda haath roko.' : 'Kharcha budget ke kareeb hai. Thoda haath roko.';
+  return o ? o.c.n + ' sabse zyada bhaari pad raha hai. Ab sirf zaroori kharcha.' : 'Budget khatam hone wala hai. Ab sirf zaroori kharcha.';
 }
 
 /** Average saving of the last 3 months with data (falls back to this month's projection). */

@@ -107,7 +107,7 @@ export default function ComparePanel() {
       <div className="panel-head"><h3>Mahine ka comparison</h3><p className="sub">{mShort(k)} vs {mShort(pk)}</p></div>
       {body}
       <SixMonthChart data={data} month={k} onPickMonth={setMonth} />
-      <p className="sub">Kisi bhi mahine ke bar pe tap karo, building us mahine ki dikhegi.</p>
+      <p className="sub">Kisi bhi mahine ke bar pe tap karo, poora app us mahine ka dikhega.</p>
     </>
   );
 }

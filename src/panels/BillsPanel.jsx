@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../AppContext.js';
-import { CAT, CATS } from '../lib/categories.js';
+import { CATS } from '../lib/categories.js';
 import { CUR, NOW, TODAY, addMonth, daysUntilDay, dim, mName, monthDiff } from '../lib/dates.js';
 import { inr, parseAmt, uid } from '../lib/format.js';
 import { blankRecForm } from '../lib/forms.js';
@@ -10,7 +10,7 @@ import NumField from '../components/NumField.jsx';
 import AccountChips from '../components/AccountChips.jsx';
 import Empty from './Empty.jsx';
 
-function RecForm({ onDone }) {
+function RecForm({ onDone, onDelete }) {
   const { data, bal, apply, toast, recForm: f, setRecForm: setF } = useApp();
   const [err, setErr] = useState(null);
   const accs = data.accounts;
@@ -86,6 +86,7 @@ function RecForm({ onDone }) {
       <div className="btnrow">
         <button className="btn sm" onClick={submit}>{f.id ? 'Update karo' : 'Har mahine wala add karo'}</button>
         {f.id && <button className="btn sm ghost" onClick={() => { setF(blankRecForm()); onDone && onDone(); }}>Rehne do</button>}
+        {f.id && onDelete && <button className="btn sm danger" style={{ marginLeft: 'auto' }} onClick={onDelete}>Hatao</button>}
       </div>
     </div>
   );
@@ -113,13 +114,49 @@ function PayCard({ a, onClose }) {
   );
 }
 
-function status(r) {
-  const D = dim(CUR);
-  const d = Math.min(r.day, D);
+const SHORT = (k) => mName(k, { month: 'short' });
+const KIND_ICON = { rent: '🏠', bill: '🧾', emi: '🏷️', sub: '🔁', save: '🐖' };
+
+function BillRow({ r, when, accName, onEdit }) {
   const day = NOW.getDate();
-  if (!recActive(r, CUR)) return r.months && CUR >= r.start ? { t: 'Khatam', cls: 'down' } : { t: 'Shuru nahi hua', cls: 'flat' };
-  if (d <= day) return { t: isSave(r) ? 'Daal diya' : 'Kat gaya', cls: 'down' };
-  return { t: d - day === 1 ? 'Kal' : d - day + ' din mein', cls: d - day <= 3 ? 'warn' : 'flat' };
+  const d = Math.min(r.day, dim(when));
+  const kind = kindOf(r);
+  const save = isSave(r);
+  const left = emisLeft(r, CUR);
+  const done = when === CUR && d <= day;
+  const off = !recActive(r, CUR);
+  const diff = when === CUR ? d - day : null;
+  const status = off
+    ? { t: r.months && CUR >= r.start ? 'EMI khatam' : 'Shuru nahi hua', cls: 'muted' }
+    : done
+      ? { t: save ? '✓ Daal diya' : '✓ Kat gaya', cls: 'ok' }
+      : diff === 0
+        ? { t: 'Aaj', cls: 'soon' }
+        : diff === 1
+          ? { t: 'Kal', cls: 'soon' }
+          : { t: diff + ' din mein', cls: diff <= 3 ? 'soon' : 'muted' };
+  const from = accName(r.acc);
+  const sub = [REC_KIND[kind].n, save && accName(r.to) ? (from ? from + ' → ' : '') + accName(r.to) : from ? from + ' se' : ''].filter(Boolean).join(' · ');
+  const paidN = r.months > 0 && !off ? r.months - left + (done ? 1 : 0) : null;
+  return (
+    <button className={'bill' + (done ? ' done' : '') + (off ? ' off' : '')} onClick={onEdit} aria-label={'Badlo: ' + r.n}>
+      <span className="bill-date"><b className="num">{d}</b><small>{SHORT(when)}</small></span>
+      <span className="bill-mid">
+        <span className="bill-n"><i aria-hidden="true">{KIND_ICON[kind]}</i>{r.n}</span>
+        <span className="bill-s">{sub}</span>
+        {paidN != null && (
+          <span className="bill-emi">
+            <span className="mbar"><span style={{ width: (paidN / r.months) * 100 + '%' }}></span></span>
+            <small className="num">{paidN}/{r.months} EMI · {r.months - paidN ? r.months - paidN + ' baaki' : 'poori'}</small>
+          </span>
+        )}
+      </span>
+      <span className="bill-r">
+        <b className="num">{inr(r.a)}</b>
+        <small className={'bill-st ' + status.cls}>{status.t}</small>
+      </span>
+    </button>
+  );
 }
 
 export default function BillsPanel() {
@@ -128,11 +165,24 @@ export default function BillsPanel() {
   const [adding, setAdding] = useState(false);
   const [paying, setPaying] = useState(null);
   const accName = (id) => (data.accounts.find((a) => a.id === id) || {}).n;
+  const day = NOW.getDate();
+  const D = dim(CUR);
+  const nxt = addMonth(CUR, 1);
   const recs = st.recurring.slice().sort((a, b) => a.day - b.day);
   const active = recs.filter((r) => recActive(r, CUR));
-  const fixed = active.filter((r) => !isSave(r)).reduce((s, r) => s + r.a, 0);
-  const saving = active.filter(isSave).reduce((s, r) => s + r.a, 0);
-  const left = active.filter((r) => Math.min(r.day, dim(CUR)) > NOW.getDate());
+  const sum = (arr) => arr.reduce((s, r) => s + r.a, 0);
+  const upcoming = active.filter((r) => Math.min(r.day, D) > day);
+  const done = active.filter((r) => Math.min(r.day, D) <= day);
+  const off = recs.filter((r) => !recActive(r, CUR));
+  const fixed = sum(active.filter((r) => !isSave(r)));
+  const saving = sum(active.filter(isSave));
+  const total = fixed + saving;
+  const paid = sum(done);
+  const nextList = upcoming.length ? upcoming : recs.filter((r) => recActive(r, nxt));
+  const next = nextList[0];
+  const nextWhen = upcoming.length ? CUR : nxt;
+  const nextIn = next ? (upcoming.length ? Math.min(next.day, D) - day : D - day + Math.min(next.day, dim(nxt))) : null;
+  const share = st.income > 0 ? Math.round((fixed / st.income) * 100) : null;
   const cards = data.accounts.filter((a) => groupOf(a) === 'card' && shownBalance(a, bal) > 0);
 
   const edit = (r) => {
@@ -145,34 +195,60 @@ export default function BillsPanel() {
       return;
     }
     apply({ type: 'delRecurring', id: r.id });
-    if (recForm.id === r.id) setRecForm(blankRecForm());
+    setRecForm(blankRecForm());
     toast(r.n + ' hata diya.', () => apply({ type: 'putRecurring', item: r }));
   };
-
-  const groups = [
-    ['Rent, bills, EMI', recs.filter((r) => !isSave(r))],
-    ['Saving / SIP', recs.filter(isSave)],
-  ];
+  const rows = (list, when) =>
+    list.map((r) =>
+      recForm.id === r.id ? (
+        <RecForm key={r.id} onDelete={() => del(r)} />
+      ) : (
+        <BillRow key={r.id} r={r} when={when} accName={accName} onEdit={() => edit(r)} />
+      ),
+    );
 
   return (
     <>
       <div className="panel-head"><h3>Bills & EMI</h3><p className="sub">Har mahine apni tareekh pe khud judte hain</p></div>
-      <div className="kpis">
-        <div className="st"><span>Har mahine fixed</span><b className="num">{inr(fixed)}</b><small>{saving ? '+ ' + inr(saving) + ' saving' : active.length + ' items'}</small></div>
-        <div className="st"><span>Is mahine baaki</span><b className="num">{inr(left.reduce((s, r) => s + r.a, 0))}</b><small>{left.length ? left.length + ' items, ' + mName(CUR, { month: 'short' }) + ' end tak' : 'sab ho gaya'}</small></div>
-      </div>
+
+      {recs.length > 0 && (
+        <div className="bill-sum">
+          <div className="bill-sum-top">
+            <div>
+              <span>Har mahine fixed</span>
+              <b className="num">{inr(fixed)}</b>
+              {saving > 0 && <small className="num">+ {inr(saving)} saving / SIP</small>}
+            </div>
+            {share != null && <div className="share"><b className="num">{share}%</b><small>salary ka</small></div>}
+          </div>
+          <div className="bill-prog"><span style={{ width: total ? (paid / total) * 100 + '%' : 0 }}></span></div>
+          <div className="bill-sum-row num">
+            <span><i className="dot ok"></i>{inr(paid)} ho gaya</span>
+            <span><i className="dot"></i>{upcoming.length ? inr(total - paid) + ' baaki, ' + upcoming.length + ' items' : SHORT(CUR) + ' ka sab ho gaya'}</span>
+          </div>
+          {next && (
+            <div className="bill-next">
+              Agla: <b>{next.n}</b> <span className="num">{inr(next.a)}</span> · {Math.min(next.day, dim(nextWhen))} {SHORT(nextWhen)}
+              <em>{nextIn === 0 ? 'aaj' : nextIn === 1 ? 'kal' : nextIn + ' din mein'}</em>
+            </div>
+          )}
+        </div>
+      )}
 
       {cards.map((a) => {
         const v = shownBalance(a, bal);
         const due = a.dueDay ? daysUntilDay(a.dueDay) : null;
         return (
-          <div className="rec-row cardbill" key={a.id}>
-            <div style={{ minWidth: 0 }}>
-              <b>{a.n} ka bill</b>
-              <div className="s">{due == null ? 'Due date Paisa tab mein set karo' : due === 0 ? 'Aaj due hai' : due + ' din mein due (' + a.dueDay + ' tareekh)'}</div>
+          <div className="cardbill" key={a.id}>
+            <div className="cardbill-top">
+              <span className="bill-date red"><b className="num">{a.dueDay || '—'}</b><small>due</small></span>
+              <div style={{ minWidth: 0 }}>
+                <b>{a.n} ka bill</b>
+                <div className="bill-s">{due == null ? 'Due date Paisa tab mein set karo' : due === 0 ? 'Aaj due hai' : due + ' din mein bharna hai'}</div>
+              </div>
+              <b className="num amt">{inr(v)}</b>
+              {paying !== a.id && <button className="btn sm" onClick={() => setPaying(a.id)}>Bhara</button>}
             </div>
-            <b className="num" style={{ color: 'var(--bad)' }}>{inr(v)}</b>
-            {paying === a.id ? null : <button className="btn sm" onClick={() => setPaying(a.id)}>Bhara</button>}
             {paying === a.id && <PayCard a={a} onClose={() => setPaying(null)} />}
           </div>
         );
@@ -180,41 +256,31 @@ export default function BillsPanel() {
 
       {!recs.length && <Empty title="Abhi koi fixed kharcha nahi">Rent, EMI, WiFi, Netflix, SIP: jo har mahine katta hai, ek baar daal do. Fir yeh khud judega aur agle mahine ke hisaab mein aayega.</Empty>}
 
-      {groups.map(([title, list]) => list.length > 0 && (
-        <div key={title}>
-          <div className="day-h"><span>{title}</span><span className="num">{inr(list.filter((r) => recActive(r, CUR)).reduce((s, r) => s + r.a, 0))}/mahina</span></div>
-          <div className="rec">
-            {list.map((r) => {
-              if (recForm.id === r.id) return <RecForm key={r.id} />;
-              const s = status(r);
-              const n = emisLeft(r, CUR);
-              const c = CAT[r.c] || CAT.other;
-              const bits = [REC_KIND[kindOf(r)].n, r.day + ' tareekh'];
-              if (accName(r.acc)) bits.push(accName(r.acc) + (isSave(r) && accName(r.to) ? ' → ' + accName(r.to) : ''));
-              if (n != null && n > 0) bits.push(n === 1 ? 'aakhri EMI' : n + ' EMI baaki (' + mName(addMonth(r.start, r.months - 1), { month: 'short', year: 'numeric' }) + ' tak)');
-              return (
-                <div className="rec-row" key={r.id} style={{ '--cc': isSave(r) ? 'var(--good)' : c.c }}>
-                  <button className="rec-main" onClick={() => edit(r)} aria-label={'Badlo: ' + r.n}>
-                    <b>{r.n}</b>
-                    <div className="s">{bits.join(' · ')}</div>
-                  </button>
-                  <div style={{ textAlign: 'right' }}>
-                    <b className="num">{inr(r.a)}</b>
-                    <span className={'delta ' + s.cls}>{s.t}</span>
-                  </div>
-                  <button className="del btn sm danger" style={{ padding: '4px 9px' }} aria-label={'Hatao ' + r.n} onClick={() => del(r)}>×</button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ))}
+      {upcoming.length > 0 && (
+        <section className="bill-grp">
+          <div className="day-h"><span>Aane wale</span><span className="num">{inr(sum(upcoming))}</span></div>
+          <div className="bills">{rows(upcoming, CUR)}</div>
+        </section>
+      )}
+      {done.length > 0 && (
+        <section className="bill-grp">
+          <div className="day-h"><span>{SHORT(CUR)} mein ho gaye</span><span className="num">{inr(paid)}</span></div>
+          <div className="bills">{rows(done, CUR)}</div>
+        </section>
+      )}
+      {off.length > 0 && (
+        <section className="bill-grp">
+          <div className="day-h"><span>Khatam / band</span></div>
+          <div className="bills">{rows(off, CUR)}</div>
+        </section>
+      )}
 
       {adding && !recForm.id ? (
         <RecForm onDone={() => setAdding(false)} />
       ) : (
-        !recForm.id && <button className="btn sm ghost" onClick={() => setAdding(true)}>+ Rent / Bill / EMI / SIP add karo</button>
+        !recForm.id && <button className="bill-add" onClick={() => setAdding(true)}><span>+</span>Naya fixed kharcha<small>Rent, bill, EMI, subscription ya SIP</small></button>
       )}
+      {recs.length > 0 && <p className="sub">Kisi bhi item pe tap karo, badal sakte ho ya hata sakte ho.</p>}
       {!data.accounts.length && recs.length > 0 && <p className="sub">Paisa tab mein accounts add karoge toh har bill kis account se katta hai, woh bhi dikhega.</p>}
     </>
   );

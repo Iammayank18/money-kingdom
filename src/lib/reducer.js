@@ -45,8 +45,6 @@ export function reducer(state, a) {
       return withSettings(state, { [a.key]: a.value });
     case 'setBudget':
       return withSettings(state, { budgets: { ...state.data.settings.budgets, [a.id]: a.value } });
-    case 'setChar':
-      return withSettings(state, { char: a.id });
     case 'addRecurring': {
       const s = own(state);
       return withSettings(s, { recurring: [...s.data.settings.recurring, a.item] });
