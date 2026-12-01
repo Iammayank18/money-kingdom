@@ -35,6 +35,18 @@ export function reducer(state, a) {
       if (mk < s.data.settings.startMonth) next = withSettings(next, { startMonth: mk });
       return next;
     }
+    case 'updateTx': {
+      const { from, item } = a;
+      const to = item.d.slice(0, 7);
+      const months = { ...state.data.months };
+      if (from === to) months[from] = (months[from] || []).map((x) => (x.id === item.id ? item : x));
+      else {
+        months[from] = (months[from] || []).filter((x) => x.id !== item.id);
+        months[to] = [...(months[to] || []), item];
+      }
+      const next = withData(state, { months });
+      return to < state.data.settings.startMonth ? withSettings(next, { startMonth: to }) : next;
+    }
     case 'removeTx': {
       const arr = state.data.months[a.mk] || [];
       return withData(state, { months: { ...state.data.months, [a.mk]: arr.filter((x) => x.id !== a.id) } });

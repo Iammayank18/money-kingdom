@@ -5,19 +5,16 @@ import { stats, tier } from './lib/calc.js';
 import { blankLoanForm, blankRecForm } from './lib/forms.js';
 import { loanSum } from './lib/loans.js';
 import { balances } from './lib/money.js';
+import { initUi, uiReducer } from './lib/ui.js';
 import { cleanSettings } from './lib/backup.js';
 import { clampMonth, initState, reducer } from './lib/reducer.js';
 import { lsLoad, lsSave } from './lib/storage.js';
 import favSvg from './assets/favicon.svg?raw';
 import TopBar from './components/TopBar.jsx';
-import Hud from './components/Hud.jsx';
-import StatsRow from './components/StatsRow.jsx';
 import AddForm from './components/AddForm.jsx';
 import Dock from './components/Dock.jsx';
 import Toast from './components/Toast.jsx';
 import InfoPopover from './components/InfoPopover.jsx';
-
-const isPhone = () => matchMedia('(max-width:860px)').matches;
 
 function loadInitial() {
   const stored = lsLoad();
@@ -28,10 +25,14 @@ export default function App() {
   const [state, dispatch] = useReducer(reducer, null, loadInitial);
   const { data, mode } = state;
   const [viewMonth, setMonth] = useState(CUR);
-  const [tab, setTab] = useState('entries');
+  const [ui, dispatchUi] = useReducer(uiReducer, initUi);
+  const { tab } = ui;
+  const adding = ui.sheet != null;
+  const setTab = useCallback((t) => dispatchUi({ type: 'nav', tab: t }), []);
+  const openAdd = useCallback((prefill) => dispatchUi({ type: 'openAdd', prefill }), []);
+  const closeAdd = useCallback(() => dispatchUi({ type: 'closeAdd' }), []);
   const [filter, setFilter] = useState('all');
   const [wi, setWi] = useState({});
-  const [adding, setAdding] = useState(false); // phone: add-entry sheet open
   const [toastState, setToastState] = useState(null);
   const [info, setInfo] = useState(null);
   // drafts live here so they survive switching tabs
@@ -43,9 +44,7 @@ export default function App() {
 
   const month = clampMonth(viewMonth, data);
   const s = useMemo(() => stats(data, month), [data, month]);
-  const wiOn = tab === 'whatif' && Object.values(wi).some(Boolean);
-  const ws = useMemo(() => (wiOn ? stats(data, month, wi) : s), [wiOn, data, month, wi, s]);
-  const T = tier(ws.health);
+  const T = tier(s.health);
   const loans = useMemo(() => loanSum(data.loans), [data.loans]);
   const bal = useMemo(() => balances(data), [data]);
 
@@ -82,14 +81,14 @@ export default function App() {
 
   useEffect(() => {
     if (!adding) return undefined;
-    const onKey = (e) => e.key === 'Escape' && setAdding(false);
+    const onKey = (e) => e.key === 'Escape' && closeAdd();
     document.addEventListener('keydown', onKey);
     document.body.classList.add('lock');
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.classList.remove('lock');
     };
-  }, [adding]);
+  }, [adding, closeAdd]);
 
   const resetUi = () => {
     setUdForm(blankLoanForm('diya'));
@@ -102,10 +101,9 @@ export default function App() {
   };
 
   const ctx = {
-    data, bal, mode, month, tab, setTab, filter, setFilter, wi, setWi, info,
+    data, bal, mode, month, s, loans, T, ui, tab, setTab, openAdd, closeAdd, filter, setFilter, wi, setWi, info,
     udForm, setUdForm, partId, setPartId, recForm, setRecForm, acForm, setAcForm,
     apply, toast, startOwn, resetUi, openInfo, closeInfo, setMonth,
-    onFormSubmitted: () => isPhone() && setAdding(false),
   };
 
   return (
@@ -118,21 +116,17 @@ export default function App() {
             <button className="btn sm" onClick={() => startOwn(false)}>Apna data shuru karo</button>
           </div>
         )}
-        <section className="overview">
-          <Hud data={data} s={s} ws={ws} T={T} wiOn={wiOn} />
-          <StatsRow s={s} loans={loans} goal={data.settings.goal} data={data} bal={bal} />
-        </section>
         <div className="cols">
-          <aside className={'side' + (adding ? ' open' : '')} onClick={(e) => e.target === e.currentTarget && setAdding(false)}>
+          <aside className={'side' + (adding ? ' open' : '')} onClick={(e) => e.target === e.currentTarget && closeAdd()}>
             <div className="card addcard">
-              <button className="sheet-x" aria-label="Band karo" onClick={() => setAdding(false)}>×</button>
-              <AddForm />
+              <button className="sheet-x" aria-label="Band karo" onClick={closeAdd}>×</button>
+              <AddForm key={ui.sheet ? ui.sheet.n : 0} />
             </div>
           </aside>
           <Dock />
         </div>
       </main>
-      <button className="fab" aria-label="Nayi entry" onClick={() => setAdding(true)}>+</button>
+      <button className="fab" aria-label="Nayi entry" onClick={() => openAdd()}>+</button>
       <Toast toast={toastState} onUndo={() => {
         const u = toastState && toastState.undo;
         setToastState((t) => t && { ...t, undo: null });

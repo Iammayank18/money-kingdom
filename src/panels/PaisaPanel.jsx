@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { useApp } from '../AppContext.js';
 import { CUR, TODAY, daysUntilDay, mName } from '../lib/dates.js';
 import { inr, parseAmt, uid } from '../lib/format.js';
-import { ACC_TYPES, ACC_TYPE, groupOf, moneyTotals, openingFor, shownBalance } from '../lib/money.js';
-import { safeToSpend, salaryState } from '../lib/plan.js';
+import { ACC_TYPES, ACC_TYPE, groupOf, mainAcc, moneyTotals, openingFor, shownBalance } from '../lib/money.js';
+import { safeToSpend, salaryPending, salaryState } from '../lib/plan.js';
 import { loanSum } from '../lib/loans.js';
 import NumField from '../components/NumField.jsx';
 import InfoButton from '../components/InfoButton.jsx';
 import Empty from './Empty.jsx';
 import AccountChips from '../components/AccountChips.jsx';
+import Row from '../components/Row.jsx';
 
-const blank = (type = 'bank') => ({ id: '', type, n: '', bal: '', limit: '', dueDay: '', target: '' });
+const blank = (type = 'bank') => ({ id: '', type, n: '', bal: '', limit: '', dueDay: '', target: '', main: false });
+const names = (list) => list.map((a) => a.n).join(' + ');
 const GROUPS = [
   ['liquid', 'Cash / Bank / UPI'],
   ['saved', 'Savings'],
@@ -31,11 +33,15 @@ function AccountForm({ form, setForm, onSave, onCancel, onDelete }) {
   };
   return (
     <div className="acc-form">
-      {!form.id && (
-        <div className="filters" role="group" aria-label="Account type">
-          {ACC_TYPES.map((x) => (
-            <button key={x.id} type="button" className="chip" aria-pressed={form.type === x.id} onClick={() => set('type')(x.id)}>{x.n}</button>
-          ))}
+      {(!form.id || !card) && (
+        <div className="field">
+          <label>Ye account kis kaam ka hai</label>
+          <div className="filters" role="group" aria-label="Account type">
+            {ACC_TYPES.filter((x) => !form.id || x.id !== 'card').map((x) => (
+              <button key={x.id} type="button" className="chip" aria-pressed={form.type === x.id} onClick={() => set('type')(x.id)}>{x.n}</button>
+            ))}
+          </div>
+          {form.type === 'savings' && <p className="sub">Savings wala paisa "Abhi kharch layak" mein nahi judta.</p>}
         </div>
       )}
       <div className="grid2">
@@ -57,6 +63,11 @@ function AccountForm({ form, setForm, onSave, onCancel, onDelete }) {
           <div className="field"><label htmlFor="ac_t">Goal (optional, ₹)</label><NumField id="ac_t" placeholder="jaise 100000" value={form.target} onChange={set('target')} /></div>
         )}
       </div>
+      {ACC_TYPE[form.type].g === 'liquid' && (
+        <button type="button" className="chip wide" aria-pressed={form.main} onClick={() => set('main')(!form.main)}>
+          {form.main ? '✓ ' : ''}Main kharch account: roz ke kharche aur bills yahin se kategi
+        </button>
+      )}
       {form.id && <p className="sub">Hisaab galat lage toh yahan asli balance daal do. Purani entries waise hi rahengi, sirf balance theek hoga.</p>}
       <div className="err" hidden={!err}>{err}</div>
       <div className="btnrow">
@@ -68,7 +79,7 @@ function AccountForm({ form, setForm, onSave, onCancel, onDelete }) {
   );
 }
 
-function AccRow({ a, bal, onEdit }) {
+function AccRow({ a, bal, main, onEdit }) {
   const v = shownBalance(a, bal);
   const g = groupOf(a);
   const pct = g === 'card' && a.limit ? v / a.limit : g === 'saved' && a.target ? v / a.target : null;
@@ -76,7 +87,7 @@ function AccRow({ a, bal, onEdit }) {
   const due = g === 'card' && a.dueDay ? daysUntilDay(a.dueDay) : null;
   const sub = g === 'card'
     ? [a.limit ? 'Limit ' + inr(a.limit) : 'Credit card', a.dueDay ? 'due ' + a.dueDay + ' tareekh' : 'due date set nahi'].join(' · ')
-    : ACC_TYPE[a.type].n + (a.target ? ' · goal ' + inr(a.target) : '');
+    : ACC_TYPE[a.type].n + (main ? ' · main kharch account' : '') + (a.target ? ' · goal ' + inr(a.target) : '');
   return (
     <button className="acc" onClick={onEdit} aria-label={'Badlo: ' + a.n}>
       <div style={{ minWidth: 0 }}>
@@ -101,6 +112,7 @@ export default function PaisaPanel() {
   const worth = T.liquid + T.saved - T.cardDue + ls.recv - ls.give;
   const [adding, setAdding] = useState(false);
   const st = data.settings;
+  const main = mainAcc(data) || {};
 
   const save = () => {
     const n = form.n.trim();
@@ -113,14 +125,22 @@ export default function PaisaPanel() {
       dueDay: card ? Math.min(31, parseAmt(form.dueDay) || 0) : 0,
       target: form.type === 'savings' ? parseAmt(form.target) || 0 : 0,
     };
+    const liquid = ACC_TYPE[form.type].g === 'liquid';
     if (form.id) {
       const a = accs.find((x) => x.id === form.id);
-      const item = { ...a, ...extra, n: n.slice(0, 30), opening: openingFor(a, shown, bal) };
+      const item = { ...a, ...extra, type: form.type, n: n.slice(0, 30), opening: openingFor(a, shown, bal) };
+      const prevMain = st.mainAcc || '';
+      const nextMain = form.main && liquid ? item.id : prevMain === item.id ? '' : prevMain;
       apply({ type: 'putAccount', item });
-      toast(item.n + ' update ho gaya.', () => apply({ type: 'putAccount', item: a }));
+      if (nextMain !== prevMain) apply({ type: 'setSettings', patch: { mainAcc: nextMain } });
+      toast(item.n + ' update ho gaya.', () => {
+        apply({ type: 'putAccount', item: a });
+        apply({ type: 'setSettings', patch: { mainAcc: prevMain } });
+      });
     } else {
       const item = { id: uid(), type: form.type, n: n.slice(0, 30), opening: card ? -shown : shown, since: TODAY, ...extra };
       apply({ type: 'putAccount', item });
+      if (form.main && liquid) apply({ type: 'setSettings', patch: { mainAcc: item.id } });
       toast((mode === 'demo' ? 'Apna data shuru! ' : '') + item.n + ' add ho gaya. Ab entries mein "kahan se" chuno.');
       setAdding(false);
     }
@@ -146,7 +166,7 @@ export default function PaisaPanel() {
 
   const edit = (a) => {
     setAdding(false);
-    setForm({ id: a.id, type: a.type, n: a.n, bal: String(Math.max(0, shownBalance(a, bal))), limit: a.limit ? String(a.limit) : '', dueDay: a.dueDay ? String(a.dueDay) : '', target: a.target ? String(a.target) : '' });
+    setForm({ id: a.id, type: a.type, n: a.n, bal: String(Math.max(0, shownBalance(a, bal))), limit: a.limit ? String(a.limit) : '', dueDay: a.dueDay ? String(a.dueDay) : '', target: a.target ? String(a.target) : '', main: a.id === main.id });
   };
 
   const liquids = accs.filter((a) => groupOf(a) === 'liquid');
@@ -158,21 +178,34 @@ export default function PaisaPanel() {
 
       {accs.length > 0 && (
         <>
+          <div className="info-rows total-card">
+            <Row l="Kharch ke liye" sub={names(liquids)} v={inr(T.liquid)} />
+            <Row op="+" l="Bachat (alag rakha)" sub={names(accs.filter((a) => groupOf(a) === 'saved'))} v={inr(T.saved)} />
+            <Row op="=" l="Kul paisa" v={inr(T.liquid + T.saved)} cls="tot" />
+            {(T.cardDue > 0 || ls.recv > 0 || ls.give > 0) && (
+              <>
+                {T.cardDue > 0 && <Row op="−" l="Card ka bill" v={inr(T.cardDue)} />}
+                {ls.recv > 0 && <Row op="+" l="Udhaar aana hai" v={inr(ls.recv)} />}
+                {ls.give > 0 && <Row op="−" l="Udhaar dena hai" v={inr(ls.give)} />}
+                <Row op="=" l="Net worth" v={inr(worth)} cls="tot" />
+              </>
+            )}
+          </div>
           <div className="safe">
             <InfoButton k="money" label="Abhi kharch layak" />
             <span>Abhi kharch layak</span>
             <b className="num" style={safe.amt < 0 ? { color: '#FFB4A6' } : undefined}>{inr(safe.amt)}</b>
-            <small>
-              Card bill aur {safe.p.list.length ? 'is mahine ke baaki ' + safe.p.list.length + ' bills/SIP' : 'bills'} alag rakh ke. Savings isme nahi.
-            </small>
+            <div className="safe-rows">
+              <div><span>Kharch ke liye paisa</span><em className="num">{inr(T.liquid)}</em></div>
+              {T.cardDue > 0 && <div><span>− Card ka bill</span><em className="num">{inr(T.cardDue)}</em></div>}
+              {safe.p.fixed > 0 && <div><span>− Is mahine ke baaki bills</span><em className="num">{inr(safe.p.fixed)}</em></div>}
+              {safe.p.save > 0 && <div><span>− Is mahine ki baaki SIP</span><em className="num">{inr(safe.p.save)}</em></div>}
+              {safe.giveBack > 0 && <div><span>− Udhaar lautana</span><em className="num">{inr(safe.giveBack)}</em></div>}
+              {salaryPending(data) > 0 && <div><span>+ Salary abhi aani hai</span><em className="num">{inr(salaryPending(data))}</em></div>}
+            </div>
+            <small>Bachat wala paisa isme nahi. Salary tabhi judti hai jab tum batao.</small>
           </div>
           {st.income > 0 && <SalaryCard />}
-          <div className="kpis">
-            <div className="st"><span>Cash + bank + UPI</span><b className="num">{inr(T.liquid)}</b><small>{liquids.length} jagah</small></div>
-            <div className="st"><span>Card ka bill</span><b className="num" style={T.cardDue ? { color: 'var(--bad)' } : undefined}>{inr(T.cardDue)}</b><small>{T.cardDue ? 'bharna baaki' : 'sab clear'}</small></div>
-            <div className="st"><span>Savings</span><b className="num" style={{ color: 'var(--good)' }}>{inr(T.saved)}</b><small>alag rakha hua</small></div>
-            <div className="st"><span>Kul net worth</span><b className="num">{inr(worth)}</b><small>{ls.recv || ls.give ? 'udhaar mila ke' : 'sab mila ke'}</small></div>
-          </div>
         </>
       )}
 
@@ -186,7 +219,7 @@ export default function PaisaPanel() {
               {list.map((a) => (form.id === a.id ? (
                 <AccountForm key={a.id} form={form} setForm={setForm} onSave={save} onCancel={() => setForm(blank())} onDelete={del} />
               ) : (
-                <AccRow key={a.id} a={a} bal={bal} onEdit={() => edit(a)} />
+                <AccRow key={a.id} a={a} bal={bal} main={a.id === main.id} onEdit={() => edit(a)} />
               )))}
             </div>
           </div>

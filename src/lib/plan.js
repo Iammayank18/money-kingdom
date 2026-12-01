@@ -99,8 +99,9 @@ export function nextMonthPlan(data) {
     const restSpend = Math.max(0, s.projected - s.spent);
     const rest = salary - restSpend - p.save + ud.thisMonth;
     const start = T.net + rest;
-    const end = start + income - fixed - v.amt - save + ud.nextMonth;
-    money = { T, salary, restSpend, pendSave: p.save, udThis: ud.thisMonth, rest, start, end };
+    const endNoSalary = start - fixed - v.amt - save + ud.nextMonth;
+    const end = endNoSalary + income;
+    money = { T, salary, restSpend, pendSave: p.save, udThis: ud.thisMonth, rest, start, end, endNoSalary };
   }
   return { nxt, s, income, fixed, fixedList, save, saveList, ending, lastEmis, v, bachat, ud, money, goal: st.goal };
 }

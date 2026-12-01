@@ -16,6 +16,7 @@ export const groupOf = (a) => (ACC_TYPE[a.type] || ACC_TYPE.bank).g;
  * manual entries from that date on move it, auto (recurring) entries only after it,
  * because the balance typed on that day already includes what was due that day.
  * Salary is never assumed: it moves a balance only as a real income entry.
+ * A recurring bill with no account is paid from the main spending account.
  * Cards are negative while a bill is outstanding.
  */
 export function balances(data) {
@@ -32,13 +33,15 @@ export function balances(data) {
     if (auto ? d <= since[id] : d < since[id]) return;
     bal[id] += v;
   };
+  const main = (mainAcc(data) || {}).id;
   const first = accs.reduce((m, a) => (a.since < m ? a.since : m), TODAY).slice(0, 7);
   for (let k = first; k <= CUR; k = addMonth(k, 1)) {
     monthItems(data, k).forEach((i) => {
-      if (i.t === 'e') add(i.acc, -i.a, i.d, i.auto);
-      else if (i.t === 'i') add(i.acc, i.a, i.d, i.auto);
+      const from = i.auto && !i.acc ? main : i.acc;
+      if (i.t === 'e') add(from, -i.a, i.d, i.auto);
+      else if (i.t === 'i') add(from, i.a, i.d, i.auto);
       else if (i.t === 'x') {
-        add(i.acc, -i.a, i.d, i.auto);
+        add(from, -i.a, i.d, i.auto);
         add(i.to, i.a, i.d, i.auto);
       }
     });
@@ -75,9 +78,15 @@ export function openingFor(a, shown, bal) {
   return a.opening + (target - (bal[a.id] || 0));
 }
 
+/** The account daily spending and bills are paid from: the one the user marked, else the first bank. */
+export function mainAcc(data) {
+  const liquid = (data.accounts || []).filter((a) => groupOf(a) === 'liquid');
+  return liquid.find((a) => a.id === data.settings.mainAcc) || liquid.find((a) => a.type === 'bank') || liquid[0];
+}
+
 export const defaultAcc = (data, t = 'e') => {
   const accs = data.accounts || [];
-  const ok = (a) => (t === 'e' ? true : groupOf(a) !== 'card');
-  const last = accs.find((a) => a.id === data.settings.lastAcc && ok(a));
-  return (last || accs.find((a) => groupOf(a) === 'liquid') || accs.find(ok) || {}).id || '';
+  const main = mainAcc(data);
+  if (main) return main.id;
+  return (accs.find((a) => t === 'e' || groupOf(a) !== 'card') || {}).id || '';
 };

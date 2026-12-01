@@ -3,7 +3,7 @@ import { CUR, TODAY, NOW, addMonth, dim, daysAgo } from '../src/lib/dates.js';
 import { freshState, makeDemo } from '../src/lib/demo.js';
 import { stats, monthItems } from '../src/lib/calc.js';
 import { reducer, initState } from '../src/lib/reducer.js';
-import { balances, moneyTotals, openingFor, shownBalance } from '../src/lib/money.js';
+import { balances, defaultAcc, mainAcc, moneyTotals, openingFor, shownBalance } from '../src/lib/money.js';
 import { nextMonthPlan, safeToSpend, salaryState, udhaarFlow, variableEstimate } from '../src/lib/plan.js';
 import { emisLeft, recActive } from '../src/lib/recurring.js';
 import { parseBackup, backupText, csvText } from '../src/lib/backup.js';
@@ -179,5 +179,69 @@ describe('compat + backup', () => {
     d.months[CUR] = [...d.months[CUR], { id: 'zz', d: TODAY, a: 5000, c: 'other', n: '', t: 'x', acc: 'A2', to: 'A4' }];
     expect(stats(d, CUR).spent).toBe(before);
     expect(dim(CUR)).toBeGreaterThan(27);
+  });
+});
+
+describe('spending vs saving money', () => {
+  const two = () => ({
+    ...freshState(),
+    accounts: [acc('hdfc', 'bank', 20000), acc('sbi', 'bank', 20000)],
+  });
+  it('a bank account kept for saving is not spendable once typed as savings', () => {
+    const d = two();
+    expect(safeToSpend(d).amt).toBe(40000);
+    const saved = { ...d, accounts: d.accounts.map((a) => (a.id === 'sbi' ? { ...a, type: 'savings' } : a)) };
+    const T = moneyTotals(saved);
+    expect(T.liquid).toBe(20000);
+    expect(T.saved).toBe(20000);
+    expect(safeToSpend(saved).amt).toBe(20000);
+  });
+  it('a bill with no account is paid from the main account', () => {
+    const d = { ...two(), settings: { ...freshState().settings, mainAcc: 'sbi', recurring: [{ id: 'r', n: 'Rent', a: 5000, c: 'rent', day: 1 }] } };
+    const b = balances(d);
+    expect(b.sbi).toBe(20000 - (TODAY.slice(0, 7) === CUR && NOW.getDate() >= 1 ? 5000 : 0));
+    expect(b.hdfc).toBe(20000);
+  });
+  it('main account falls back to the first bank when none is marked', () => {
+    expect(mainAcc(two()).id).toBe('hdfc');
+    expect(defaultAcc(two())).toBe('hdfc');
+    expect(mainAcc({ ...two(), settings: { ...freshState().settings, mainAcc: 'sbi' } }).id).toBe('sbi');
+  });
+  it('next month never counts salary that has not been added', () => {
+    const d = { ...two(), settings: { ...freshState().settings, income: 40000 } };
+    const M = nextMonthPlan(d).money;
+    expect(M.end - M.endNoSalary).toBe(40000);
+    expect(M.salary).toBe(0);
+  });
+});
+
+describe('editing an entry', () => {
+  const start = () => {
+    const d = withMonth(base(), [{ id: 'e1', d: TODAY, a: 1500, c: 'travel', n: 'petrol', t: 'e', acc: 'bank' }]);
+    return { data: d, mode: 'local' };
+  };
+  it('a corrected amount changes the balance and spend', () => {
+    const s = start();
+    const item = { ...s.data.months[CUR][0], a: 150 };
+    const next = reducer(s, { type: 'updateTx', from: CUR, item });
+    expect(balances(next.data).bank).toBe(10000 - 150);
+    expect(stats(next.data, CUR).spent).toBe(150);
+    expect(next.data.months[CUR]).toHaveLength(1);
+  });
+  it('moving it to another account moves the money', () => {
+    const s = start();
+    const item = { ...s.data.months[CUR][0], acc: 'sav' };
+    const b = balances(reducer(s, { type: 'updateTx', from: CUR, item }).data);
+    expect(b.bank).toBe(10000);
+    expect(b.sav).toBe(5000 - 1500);
+  });
+  it('changing the month moves the entry between months', () => {
+    const s = start();
+    const prev = addMonth(CUR, -1);
+    const item = { ...s.data.months[CUR][0], d: prev + '-10' };
+    const next = reducer(s, { type: 'updateTx', from: CUR, item });
+    expect(next.data.months[CUR]).toHaveLength(0);
+    expect(next.data.months[prev]).toHaveLength(1);
+    expect(next.data.settings.startMonth).toBe(prev);
   });
 });

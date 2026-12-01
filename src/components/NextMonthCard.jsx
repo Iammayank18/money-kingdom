@@ -2,14 +2,8 @@ import { useApp } from '../AppContext.js';
 import { CUR, dim, mName } from '../lib/dates.js';
 import { inr } from '../lib/format.js';
 import { nextMonthPlan } from '../lib/plan.js';
+import Row from './Row.jsx';
 
-const Row = ({ op, l, sub, v, cls }) => (
-  <div className={'ir' + (cls ? ' ' + cls : '')}>
-    <span className="op">{op}</span>
-    <span className="l">{l}{sub && <small>{sub}</small>}</span>
-    <span className="v num">{v}</span>
-  </div>
-);
 const names = (list) => list.map((r) => r.n).join(', ');
 
 /** Agle mahine ka hisaab, step by step. */
@@ -38,13 +32,15 @@ export default function NextMonthCard() {
             <Row op="=" l={nm + ' shuru mein'} v={inr(M.start)} cls="tot" />
           </>
         )}
-        <Row op="+" l="Salary" v={inr(P.income)} />
+        {!M && <Row op="+" l="Salary" v={inr(P.income)} />}
         <Row op="−" l="Fixed kharche" sub={P.fixedList.length ? names(P.fixedList) : 'koi nahi'} v={inr(P.fixed)} />
         <Row op="−" l="Roz ka kharcha (andaza)" sub={P.v.basis} v={inr(P.v.amt)} />
         {!M && <Row op="=" l="Bachat" v={inr(P.bachat)} cls="tot" />}
         {M && P.save > 0 && <Row op="−" l="Savings mein jaayega" sub={names(P.saveList) + ', yeh bhi bachat hai'} v={inr(P.save)} />}
         {M && P.ud.nextMonth !== 0 && <Row op={P.ud.nextMonth > 0 ? '+' : '−'} l={'Udhaar, ' + nm + ' mein due'} v={inr(Math.abs(P.ud.nextMonth))} />}
-        {M && <Row op="=" l={nm + ' end mein kharch layak'} v={inr(M.end)} cls="tot" />}
+        {M && <Row op="=" l={nm + ' end mein kharch layak'} sub="salary ke bina" v={inr(M.endNoSalary)} cls="tot" />}
+        {M && P.income > 0 && <Row op="+" l={nm + ' ki salary'} sub="aane par hi judegi, abhi nahi joda" v={inr(P.income)} />}
+        {M && P.income > 0 && <Row op="=" l="Salary aane ke baad" v={inr(M.end)} cls="tot" />}
       </div>
       {!(P.income > 0) ? (
         <div className="verdict warn"><b>Salary set nahi</b><span>Setup mein monthly income daalo, tab agle mahine ka hisaab banega.</span></div>

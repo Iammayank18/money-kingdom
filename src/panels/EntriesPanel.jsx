@@ -4,11 +4,14 @@ import { CUR, NOW, TODAY, mShort, ymd } from '../lib/dates.js';
 import { inr } from '../lib/format.js';
 import { monthItems } from '../lib/calc.js';
 import Empty from './Empty.jsx';
+import EntryEdit from '../components/EntryEdit.jsx';
+import { useState } from 'react';
 
 const sum = (arr) => arr.reduce((s, i) => s + i.a, 0);
 
 export default function EntriesPanel() {
   const { data, mode, month, filter, setFilter, apply, toast } = useApp();
+  const [editId, setEditId] = useState(null);
   const items = monthItems(data, month).sort((a, b) => b.d.localeCompare(a.d) || (a.auto ? 1 : 0) - (b.auto ? 1 : 0));
   const exp = items.filter((i) => i.t === 'e');
   const inc = items.filter((i) => i.t === 'i');
@@ -18,6 +21,11 @@ export default function EntriesPanel() {
   const f = filter !== 'all' && filter !== 'inc' && filter !== 'x' && !present.some((c) => c.id === filter) ? 'all' : filter;
   const shown = items.filter((i) => f === 'all' || (f === 'inc' ? i.t === 'i' : f === 'x' ? i.t === 'x' : i.t === 'e' && i.c === f));
 
+  const open = (i) => {
+    if (i.auto) return;
+    if (mode === 'demo') return toast('Example data hai. Apna data shuru karke entries badlo.');
+    setEditId(i.id);
+  };
   const remove = (i) => {
     if (mode === 'demo') {
       toast('Example data hai. Apna data shuru karke entries manage karo.');
@@ -91,21 +99,23 @@ export default function EntriesPanel() {
               const c = i.t === 'i' ? { n: 'Income', c: 'var(--good)' } : i.t === 'x' ? { n: 'Transfer', c: 'var(--ink2)' } : CAT[i.c] || CAT.other;
               const name = i.n || (i.t === 'x' ? 'Transfer' : c.n);
               const where = i.t === 'x' ? [accName(i.acc), accName(i.to)].filter(Boolean).join(' → ') : accName(i.acc);
+              if (editId === i.id) return <EntryEdit key={i.id} item={i} onClose={() => setEditId(null)} />;
               return (
-                <div className="tx" key={i.id}>
+                <div className={'tx' + (i.auto ? '' : ' tap')} key={i.id} role={i.auto ? undefined : 'button'} tabIndex={i.auto ? undefined : 0} onClick={() => open(i)} onKeyDown={(e) => e.key === 'Enter' && open(i)}>
                   <div className="ic" style={{ '--cc': c.c }}>{i.t === 'x' ? '⇄' : name.trim().charAt(0).toUpperCase() || '₹'}</div>
                   <div style={{ minWidth: 0 }}>
                     <div className="t">{name}</div>
                     <div className="s">{c.n}{where ? ' · ' + where : ''}{i.auto && <span className="tag">auto</span>}{i.sal && <span className="tag">salary</span>}</div>
                   </div>
                   <div className={'a num' + (i.t === 'i' ? ' in' : i.t === 'x' ? ' mv' : '')}>{i.t === 'i' ? '+' : ''}{inr(i.a)}</div>
-                  {i.auto ? <span></span> : <button className="del" aria-label={'Entry hatao: ' + name + ' ' + inr(i.a)} onClick={() => remove(i)}>×</button>}
+                  {i.auto ? <span></span> : <button className="del" aria-label={'Entry hatao: ' + name + ' ' + inr(i.a)} onClick={(e) => { e.stopPropagation(); remove(i); }}>×</button>}
                 </div>
               );
             })}
           </div>
         );
       })}
+      <p className="sub">Galat entry par tap karo, amount, date ya account badal sakte ho.</p>
       {items.some((i) => i.auto) && <p className="sub">"auto" wale har mahine apne aap judte hain. Inhe Bills & EMI tab mein badlo. Transfer kharche mein nahi gine jaate.</p>}
     </>
   );

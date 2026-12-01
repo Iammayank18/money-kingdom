@@ -123,7 +123,8 @@ export default function SetupPanel() {
         Kharche ka budget: <b className="num">{inr(budget)}</b> har mahine. Health isi se nikalti hai.
         {xi > 0 && <> Is mahine <b className="num">{inr(xi)}</b> extra income bhi judi hai, isliye abhi budget <b className="num">{inr(budget + xi)}</b> hai.</>}
       </div>
-      <h3 style={{ fontSize: 16 }}>Category budgets</h3>
+      <details className="done" open={sumB > 0}>
+      <summary>Category budgets (optional)</summary>
       <div className="budg">
         {CATS.map((c) => (
           <div className="field" key={c.id} style={{ '--cc': c.c }}>
@@ -136,6 +137,7 @@ export default function SetupPanel() {
         Category budgets ka total <b className="num">{inr(sumB)}</b>
         {off ? ', jabki kharche ka budget ' + inr(budget) + ' hai. Dono ko barabar rakho toh warnings sahi aayengi.' : '. Bilkul sahi.'}
       </div>
+      </details>
       <div className="divider"></div>
       <div className="note">Rent, EMI, bills aur SIP ab <b>Bills & EMI</b> tab mein hain. Accounts aur salary ki tareekh <b>Paisa</b> tab mein.</div>
       <div className="divider"></div>

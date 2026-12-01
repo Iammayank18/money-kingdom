@@ -7,9 +7,11 @@ import { DailyChart, SavingsChart } from '../components/charts.jsx';
 import InfoButton from '../components/InfoButton.jsx';
 import Empty from './Empty.jsx';
 import NextMonthCard from '../components/NextMonthCard.jsx';
+import Hud from '../components/Hud.jsx';
+import StatsRow from '../components/StatsRow.jsx';
 
 export default function ProjectionPanel() {
-  const { data, month } = useApp();
+  const { data, month, bal, T } = useApp();
   const s = stats(data, month);
   const st = data.settings;
   if (!s.hasData) return <Empty title="Data nahi hai">Is mahine ka record nahi hai.</Empty>;
@@ -25,6 +27,8 @@ export default function ProjectionPanel() {
 
   return (
     <>
+      <Hud data={data} s={s} T={T} />
+      <StatsRow s={s} loans={lp} goal={st.goal} data={data} bal={bal} />
       {s.isCur && <NextMonthCard />}
       <div className="panel-head">
         <h3>{s.isCur ? 'Is mahine ka end' : mName(month)}</h3>

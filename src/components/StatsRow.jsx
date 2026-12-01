@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { inr } from '../lib/format.js';
 import InfoButton from './InfoButton.jsx';
 import { safeToSpend, salaryState } from '../lib/plan.js';
@@ -14,6 +15,7 @@ function Stat({ info, label, name, value, sub, valueColor, subColor, hidden }) {
 }
 
 export default function StatsRow({ s, loans, goal, data, bal }) {
+  const [more, setMore] = useState(false);
   const safe = data.accounts.length ? safeToSpend(data, bal) : null;
   const left = s.budget - s.spent;
   const over = s.projected - s.budget;
@@ -22,8 +24,9 @@ export default function StatsRow({ s, loans, goal, data, bal }) {
   const daily = (s.budget - s.spent - s.pending) / daysLeft;
   const showLoan = loans.recv > 0 || loans.give > 0;
   const noBudget = !(data.settings.income > 0);
+  const cards = (safe ? 1 : 0) + 1 + (noBudget ? 0 : 3) + (showLoan ? 1 : 0);
   return (
-    <section className="stats" aria-label="Is mahine ke numbers">
+    <section className={'stats' + (more ? ' open' : '')} aria-label="Is mahine ke numbers">
       {safe && (
         <Stat
           info="money"
@@ -39,7 +42,7 @@ export default function StatsRow({ s, loans, goal, data, bal }) {
       {!noBudget && (
         <>
       {s.isCur ? (
-        <Stat info="daily" label="Roz ka limit" name="Roz ka limit" value={daily > 0 ? inr(daily) : '₹0'} valueColor={daily > 0 ? '' : 'var(--bad)'} sub={daily > 0 ? daysLeft + ' din baaki' : 'budget khatam'} />
+        <Stat info="daily" label="Roz ka limit" name="Roz (budget se)" value={daily > 0 ? inr(daily) : '₹0'} valueColor={daily > 0 ? '' : 'var(--bad)'} sub={daily > 0 ? daysLeft + ' din baaki' : 'budget khatam'} />
       ) : (
         <Stat info="daily" label="Roz ka limit" name="Bachat" value={inr(s.saved)} valueColor={s.saved < 0 ? 'var(--bad)' : ''} sub={'goal ' + inr(goal)} />
       )}
@@ -64,6 +67,7 @@ export default function StatsRow({ s, loans, goal, data, bal }) {
         sub={loans.recv > 0 ? (loans.late ? loans.late + ' late · ' : '') + loans.recvN + ' logon se' : 'lauta dena'}
         subColor={loans.late ? 'var(--bad)' : ''}
       />
+      {cards > 3 && <button className="stats-more" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Kam numbers dikhao' : 'Sab numbers dekho'}</button>}
     </section>
   );
 }

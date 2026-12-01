@@ -7,6 +7,7 @@ import { reducer, initState, clampMonth } from '../src/lib/reducer.js';
 import { loanSum, leftOf, dueChip } from '../src/lib/loans.js';
 import { parseBackup, backupText, csvText } from '../src/lib/backup.js';
 import { explain } from '../src/lib/explain.js';
+import { guessCat, defaultBudgets } from '../src/lib/categories.js';
 
 describe('format', () => {
   it('formats rupees in en-IN grouping with a real minus', () => {
@@ -159,5 +160,21 @@ describe('reducer: loans', () => {
     s = reducer(s, { type: 'updateLoans', fn: (ls) => [...ls, { ...loan, id: 'L10' }] });
     s = reducer(s, { type: 'updateLoans', fn: (ls) => ls.filter((x) => x.id !== 'L9') });
     expect(s.data.loans.map((l) => l.id)).toEqual(['L10']);
+  });
+});
+
+describe('bachelor categories', () => {
+  it('guesses the new categories from the note', () => {
+    expect(guessCat('maid ki salary')).toBe('help');
+    expect(guessCat('Ghar bheja')).toBe('home');
+    expect(guessCat('haircut')).toBe('care');
+    expect(guessCat('LIC premium')).toBe('insure');
+    expect(guessCat('jio recharge')).toBe('bills');
+  });
+  it('new categories start without a budget, so existing budgets still add up', () => {
+    const b = defaultBudgets();
+    const sum = Object.values(b).reduce((s, v) => s + v, 0);
+    expect(sum).toBe(35000);
+    expect(b.help + b.home + b.care + b.insure).toBe(0);
   });
 });

@@ -95,7 +95,7 @@ export function stats(data, k, wi) {
   const projByCat = {};
   const projVarByCat = {};
   const scale = varSpent > 0 ? projVar / varSpent : 0;
-  const varCats = CATS.filter((c) => c.id !== 'rent' && c.id !== 'bills');
+  const varCats = CATS.filter((c) => !c.fixed);
   const vb = varCats.reduce((s, c) => s + (st.budgets[c.id] || 0), 0) || 1;
   CATS.forEach((c) => {
     const v = varSpent > 0 ? varByCat[c.id] * scale : varCats.includes(c) ? (projVar * (st.budgets[c.id] || 0)) / vb : 0;
