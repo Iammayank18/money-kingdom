@@ -6,6 +6,8 @@ import { inr, parseAmt, uid } from '../lib/format.js';
 import { dueChip, leftOf, loanSum, paidOf } from '../lib/loans.js';
 import NumField from '../components/NumField.jsx';
 import Empty from './Empty.jsx';
+import AccountChips from '../components/AccountChips.jsx';
+import { groupOf } from '../lib/money.js';
 
 
 function DueChip({ loan }) {
@@ -68,7 +70,9 @@ function LoanCard({ loan: l, partOpen, onAct }) {
 }
 
 export default function UdhaarPanel() {
-  const { data, mode, apply, toast, scene, udForm: form, setUdForm: setForm, partId, setPartId } = useApp();
+  const { data, bal, mode, apply, toast, scene, udForm: form, setUdForm: setForm, partId, setPartId } = useApp();
+  const liquid = data.accounts.filter((a) => groupOf(a) === 'liquid');
+  const udAcc = liquid.some((a) => a.id === form.acc) ? form.acc : (liquid[0] || {}).id || '';
   const L = data.loans;
   const sm = loanSum(L);
   const [err, setErr] = useState(null); // { field, msg }
@@ -101,6 +105,7 @@ export default function UdhaarPanel() {
     }
     const wasDemo = mode === 'demo';
     const l = { id: uid(), dir: form.dir, who: who.slice(0, 40), a, d: d > TODAY ? TODAY : d, due: form.due, n: form.n.trim().slice(0, 60), paid: [] };
+    if (udAcc && !wasDemo) l.acc = udAcc;
     setForm(blankForm(form.dir));
     react(l.dir === 'diya' ? 'loanGive' : 'loanBack');
     save((ls) => [...ls, l], (ls) => ls.filter((x) => x.id !== l.id), (wasDemo ? 'Apna data shuru! ' : '') + inr(a) + ' ' + (l.dir === 'diya' ? who + ' ko diya' : who + ' se liya') + ' likh liya. Kharche mein nahi gina.');
@@ -152,7 +157,7 @@ export default function UdhaarPanel() {
 
   return (
     <>
-      <div className="panel-head"><h3>Udhaar</h3><p className="sub">Kharche mein nahi gina jaata, health pe asar nahi</p></div>
+      <div className="panel-head"><h3>Udhaar</h3><p className="sub">Kharche mein nahi gina jaata, par account ka balance badalta hai</p></div>
       <div className="kpis">
         <div className="st">
           <span>Lena hai</span>
@@ -195,6 +200,7 @@ export default function UdhaarPanel() {
             <input className="inp" id="u_due" type="date" value={form.due} onChange={(e) => set('due')(e.target.value)} />
           </div>
         </div>
+        {mode !== 'demo' && <AccountChips label={lent ? 'Kahan se diya' : 'Kahan aaya'} accounts={data.accounts} bal={bal} value={udAcc} onChange={set('acc')} only={(a) => groupOf(a) === 'liquid'} />}
         <div className="field">
           <label htmlFor="u_n">Kis liye (optional)</label>
           <input className="inp" id="u_n" maxLength={60} placeholder="Bike service, rent help…" value={form.n} onChange={(e) => set('n')(e.target.value)} />

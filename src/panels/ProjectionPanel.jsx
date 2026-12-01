@@ -6,6 +6,7 @@ import { loanSum } from '../lib/loans.js';
 import { DailyChart, SavingsChart } from '../components/charts.jsx';
 import InfoButton from '../components/InfoButton.jsx';
 import Empty from './Empty.jsx';
+import NextMonthCard from '../components/NextMonthCard.jsx';
 
 export default function ProjectionPanel() {
   const { data, month } = useApp();
@@ -24,9 +25,10 @@ export default function ProjectionPanel() {
 
   return (
     <>
+      {s.isCur && <NextMonthCard />}
       <div className="panel-head">
-        <h3>Projection</h3>
-        <p className="sub">{s.isCur ? 'Is pace pe aage kya hoga' : mName(month) + ' ka record'}</p>
+        <h3>{s.isCur ? 'Is mahine ka end' : mName(month)}</h3>
+        <p className="sub">{s.isCur ? 'Is pace pe aage kya hoga' : 'Record'}</p>
       </div>
       {s.isCur && (
         <div className="kpis">

@@ -5,9 +5,11 @@ import { TODAY } from '../lib/dates.js';
 import { inr, parseAmt, uid } from '../lib/format.js';
 import { stats } from '../lib/calc.js';
 import NumField from './NumField.jsx';
+import AccountChips from './AccountChips.jsx';
+import { defaultAcc, groupOf } from '../lib/money.js';
 
 export default function AddForm() {
-  const { data, mode, month, apply, setMonth, toast, scene, onFormFocus, onFormSubmitted } = useApp();
+  const { data, bal, mode, month, apply, setMonth, toast, scene, onFormFocus, onFormSubmitted } = useApp();
   const [type, setType] = useState('e');
   const [cat, setCat] = useState('food');
   const [catManual, setCatManual] = useState(false);
@@ -15,8 +17,17 @@ export default function AddForm() {
   const [note, setNote] = useState('');
   const [date, setDate] = useState(TODAY);
   const [err, setErr] = useState('');
+  const [acc, setAcc] = useState(() => defaultAcc(data));
+  const [to, setTo] = useState('');
   const amtRef = useRef(null);
   const isExp = type === 'e';
+  const isX = type === 'x';
+  const accounts = data.accounts;
+  const nonCard = (a) => groupOf(a) !== 'card';
+  const accOk = (id, f) => accounts.some((a) => a.id === id && (!f || f(a)));
+  const fromAcc = accOk(acc, isExp ? null : nonCard) ? acc : defaultAcc(data, type);
+  const toAcc = accOk(to) && to !== fromAcc ? to : (accounts.find((a) => a.id !== fromAcc && groupOf(a) === 'card') || accounts.find((a) => a.id !== fromAcc) || {}).id || '';
+  const canTransfer = accounts.length >= 2;
 
   const onNote = (v) => {
     setNote(v);
@@ -33,19 +44,27 @@ export default function AddForm() {
       amtRef.current.focus();
       return;
     }
+    if (isX && (!fromAcc || !toAcc)) {
+      setErr('Transfer ke liye dono account chuno.');
+      return;
+    }
     setErr('');
     let d = date || TODAY;
     if (d > TODAY) d = TODAY;
     const wasDemo = mode === 'demo';
     const mk = d.slice(0, 7);
     const before = stats(data, month).health;
-    const item = { id: uid(), d, a, c: isExp ? cat : 'inc', n: note.trim().slice(0, 60), t: type };
+    const item = { id: uid(), d, a, c: isExp ? cat : isX ? 'other' : 'inc', n: note.trim().slice(0, 60), t: type };
+    if (fromAcc && !wasDemo) item.acc = fromAcc;
+    if (isX) item.to = toAcc;
     const next = apply({ type: 'addTx', mk, item });
     setMonth(mk);
     const after = stats(next.data, mk).health;
-    const label = isExp ? CAT[item.c].n + ' mein' : 'income mein';
+    const name = (id) => (accounts.find((x) => x.id === id) || {}).n;
+    const label = isX ? 'transfer: ' + name(fromAcc) + ' → ' + name(toAcc) + ' (kharche mein nahi gina)' : isExp ? CAT[item.c].n + ' mein' : 'income mein';
     const hTxt = Math.round(before * 100) !== Math.round(after * 100) && !wasDemo ? ' · Health ' + Math.round(before * 100) + ' → ' + Math.round(after * 100) : '';
-    if (scene && scene.react) {
+    if (fromAcc && !wasDemo && fromAcc !== data.settings.lastAcc && !isX) apply({ type: 'setSettings', patch: { lastAcc: fromAcc } });
+    if (scene && scene.react && !isX) {
       if (!isExp) scene.react('income');
       else scene.react('expense', { floor: floorOf(item.c), over: stats(next.data, mk).projByCat[item.c] > (next.data.settings.budgets[item.c] || 0) });
     }
@@ -60,10 +79,11 @@ export default function AddForm() {
   return (
     <form className="add" id="addForm" autoComplete="off" onSubmit={submit}>
       <div className="add-top">
-        <h2>{isExp ? 'Naya kharcha' : 'Nayi income'}</h2>
+        <h2>{isExp ? 'Naya kharcha' : isX ? 'Transfer' : 'Nayi income'}</h2>
         <div className="seg" role="group" aria-label="Entry type">
           <button type="button" aria-pressed={isExp} onClick={() => setType('e')}>Kharcha</button>
-          <button type="button" aria-pressed={!isExp} onClick={() => setType('i')}>Income</button>
+          <button type="button" aria-pressed={type === 'i'} onClick={() => setType('i')}>Income</button>
+          {canTransfer && <button type="button" aria-pressed={isX} onClick={() => setType('x')}>Transfer</button>}
         </div>
       </div>
       <div className="amount">
@@ -77,10 +97,17 @@ export default function AddForm() {
           </button>
         ))}
       </div>
+      {mode !== 'demo' && (
+        <>
+          <AccountChips label={isExp ? 'Kahan se gaya' : isX ? 'Kahan se' : 'Kahan aaya'} accounts={accounts} bal={bal} value={fromAcc} onChange={setAcc} only={isExp ? null : nonCard} />
+          {isX && <AccountChips label="Kahan gaya (card bill, savings…)" accounts={accounts} bal={bal} value={toAcc} onChange={setTo} only={(a) => a.id !== fromAcc} />}
+        </>
+      )}
+      {isX && <p className="sub">Card ka bill bharna ya savings mein daalna kharcha nahi hai, bas paisa ek jagah se dusri jagah gaya.</p>}
       <div className="row2">
         <div className="field">
           <label htmlFor="note">Kya tha?</label>
-          <input className="inp" id="note" placeholder={isExp ? 'Swiggy, chai, Uber…' : 'Freelance, bonus, cashback…'} maxLength={60} value={note} onChange={(e) => onNote(e.target.value)} onFocus={onFormFocus} />
+          <input className="inp" id="note" placeholder={isExp ? 'Swiggy, chai, Uber…' : isX ? 'Card bill, SIP…' : 'Freelance, bonus, cashback…'} maxLength={60} value={note} onChange={(e) => onNote(e.target.value)} onFocus={onFormFocus} />
         </div>
         <div className="field">
           <label htmlFor="date">Date</label>

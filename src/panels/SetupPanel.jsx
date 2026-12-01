@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../AppContext.js';
-import { CAT, CATS, CHARS, charName } from '../lib/categories.js';
+import { CATS, CHARS, charName } from '../lib/categories.js';
 import { CUR } from '../lib/dates.js';
-import { inr, parseAmt, uid } from '../lib/format.js';
+import { inr, parseAmt } from '../lib/format.js';
 import { stats } from '../lib/calc.js';
 import { backupText, downloadCsv, parseBackup } from '../lib/backup.js';
 import { lsClear, saveLsChar, saveTimeMode, timeMode } from '../lib/storage.js';
-import { blankRecForm } from '../lib/forms.js';
 import NumField from '../components/NumField.jsx';
 
 const TIMES = [
@@ -22,46 +21,6 @@ function PickRow({ label, cols, children }) {
       <label>{label}</label>
       <div className="chars" role="group" aria-label={label} style={cols ? { gridTemplateColumns: `repeat(${cols},minmax(0,1fr))` } : undefined}>{children}</div>
     </div>
-  );
-}
-
-function RecurringForm() {
-  const { apply, toast, recForm: f, setRecForm: setF } = useApp();
-  const [err, setErr] = useState(null);
-  const set = (k) => (v) => {
-    setF((x) => ({ ...x, [k]: v }));
-    setErr(null);
-  };
-  const add = () => {
-    const n = f.n.trim();
-    const a = parseAmt(f.a);
-    const day = parseInt(f.d, 10);
-    const bad = !n ? ['rN', 'Naam likho, jaise Netflix ya Rent.'] : !(a > 0) ? ['rA', 'Amount daalo, sirf number, jaise 199.'] : !(day >= 1 && day <= 31) ? ['rD', 'Date 1 se 31 ke beech honi chahiye.'] : null;
-    if (bad) {
-      setErr(bad[1]);
-      document.getElementById(bad[0])?.focus();
-      return;
-    }
-    apply({ type: 'addRecurring', item: { id: uid(), n: n.slice(0, 40), a, c: f.c, day } });
-    setF(blankRecForm());
-    toast(n + ' (' + inr(a) + ') har mahine ' + day + ' tareekh ko judega.');
-  };
-  return (
-    <>
-      <div className="rec-add">
-        <div className="field"><label htmlFor="rN">Naam</label><input className="inp" id="rN" placeholder="jaise Netflix" maxLength={40} value={f.n} onChange={(e) => set('n')(e.target.value)} /></div>
-        <div className="field"><label htmlFor="rA">Amount (₹)</label><NumField id="rA" placeholder="jaise 199" value={f.a} onChange={set('a')} /></div>
-        <div className="field">
-          <label htmlFor="rC">Category</label>
-          <select className="inp" id="rC" value={f.c} onChange={(e) => set('c')(e.target.value)}>
-            {CATS.map((c) => <option key={c.id} value={c.id}>{c.n}</option>)}
-          </select>
-        </div>
-        <div className="field"><label htmlFor="rD">Har mahine ki date</label><NumField id="rD" day placeholder="1–31" value={f.d} onChange={set('d')} /></div>
-        <button className="btn sm" style={{ height: 40, gridColumn: '1/-1' }} onClick={add}>Har mahine wala kharcha add karo</button>
-      </div>
-      <div className="err" hidden={!err}>{err}</div>
-    </>
   );
 }
 
@@ -176,13 +135,6 @@ export default function SetupPanel() {
     scene && scene.setTimeMode && scene.setTimeMode(id);
     setTime(id);
   };
-  const delRec = (r) => {
-    if (mode === 'demo') {
-      toast('Pehle apna data shuru karo.');
-      return;
-    }
-    apply({ type: 'delRecurring', id: r.id });
-  };
 
   return (
     <>
@@ -219,22 +171,7 @@ export default function SetupPanel() {
         {off ? ', jabki kharche ka budget ' + inr(budget) + ' hai. Dono ko barabar rakho toh warnings sahi aayengi.' : '. Bilkul sahi.'}
       </div>
       <div className="divider"></div>
-      <h3 style={{ fontSize: 16 }}>Har mahine wale kharche</h3>
-      <p className="sub">Rent, EMI, subscriptions. Yeh apni date pe automatic jud jaate hain.</p>
-      <div className="rec">
-        {!st.recurring.length && <div className="note">Abhi koi nahi. Neeche se add karo.</div>}
-        {st.recurring.slice().sort((a, b) => a.day - b.day).map((r) => {
-          const c = CAT[r.c] || CAT.other;
-          return (
-            <div className="rec-row" key={r.id}>
-              <div style={{ minWidth: 0 }}><b>{r.n}</b><div className="s">{c.n} · har mahine {r.day} tareekh</div></div>
-              <b className="num">{inr(r.a)}</b>
-              <button className="del btn sm danger" style={{ padding: '4px 9px' }} aria-label={'Hatao ' + r.n} onClick={() => delRec(r)}>×</button>
-            </div>
-          );
-        })}
-      </div>
-      <RecurringForm />
+      <div className="note">Rent, EMI, bills aur SIP ab <b>Bills & EMI</b> tab mein hain. Accounts aur salary ki tareekh <b>Paisa</b> tab mein.</div>
       <div className="divider"></div>
       <h3 style={{ fontSize: 16 }}>Data</h3>
       <DataTools />

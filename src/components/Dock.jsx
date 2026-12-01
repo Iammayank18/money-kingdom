@@ -6,12 +6,16 @@ import ComparePanel from '../panels/ComparePanel.jsx';
 import ProjectionPanel from '../panels/ProjectionPanel.jsx';
 import WhatIfPanel from '../panels/WhatIfPanel.jsx';
 import SetupPanel from '../panels/SetupPanel.jsx';
+import PaisaPanel from '../panels/PaisaPanel.jsx';
+import BillsPanel from '../panels/BillsPanel.jsx';
 
 const TABS = [
   ['entries', 'Entries', EntriesPanel],
+  ['paisa', 'Paisa', PaisaPanel],
+  ['bills', 'Bills & EMI', BillsPanel],
+  ['proj', 'Aage', ProjectionPanel],
   ['udhaar', 'Udhaar', UdhaarPanel],
-  ['compare', 'Comparison', ComparePanel],
-  ['proj', 'Projection', ProjectionPanel],
+  ['compare', 'Compare', ComparePanel],
   ['whatif', 'What-if', WhatIfPanel],
   ['setup', 'Setup', SetupPanel],
 ];
@@ -33,7 +37,7 @@ export default function Dock({ dockRef }) {
       <button className="handle" aria-label="Panel bada ya chhota karo" aria-expanded={full} onClick={() => setFull(!full)}><i></i></button>
       <div className="dock-scroll" onScroll={closeInfo}>
         <div className="banner" hidden={mode !== 'demo'}>
-          <p><b>Yeh example data hai.</b> Pehli entry add karte hi tumhara apna data shuru ho jaayega. Income aur goal Setup tab mein set karo.</p>
+          <p><b>Yeh example data hai.</b> Pehli entry ya account add karte hi tumhara apna data shuru hoga.</p>
           <button className="btn sm" onClick={() => startOwn(false)}>Apna data shuru karo</button>
         </div>
         <AddForm />

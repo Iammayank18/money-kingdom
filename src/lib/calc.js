@@ -1,6 +1,7 @@
 import { CUR, NOW, addMonth, dim, pad } from './dates.js';
 import { CATS, CAT } from './categories.js';
 import { clamp, inr } from './format.js';
+import { isSave, recActive } from './recurring.js';
 
 /** Month entries plus the recurring items that have already fallen due ("auto"). */
 export function monthItems(data, k) {
@@ -10,14 +11,17 @@ export function monthItems(data, k) {
     const D = dim(k);
     const last = k === CUR ? NOW.getDate() : D;
     st.recurring.forEach((r) => {
+      if (!recActive(r, k)) return;
       const d = Math.min(r.day, D);
-      if (d <= last) out.push({ id: 'r_' + r.id, d: k + '-' + pad(d), a: r.a, c: r.c, n: r.n, t: 'e', auto: true });
+      if (d > last) return;
+      const base = { id: 'r_' + r.id, d: k + '-' + pad(d), a: r.a, n: r.n, auto: true, rid: r.id, acc: r.acc || '' };
+      out.push(isSave(r) ? { ...base, c: 'other', t: 'x', to: r.to || '' } : { ...base, c: r.c, t: 'e' });
     });
   }
   return out;
 }
 
-const varSpentOf = (data, k) => (data.months[k] || []).reduce((s, i) => s + (i.t === 'e' ? i.a : 0), 0);
+export const varSpentOf = (data, k) => (data.months[k] || []).reduce((s, i) => s + (i.t === 'e' ? i.a : 0), 0);
 
 /** Everything the UI shows for a month. `wi` is an optional what-if map of category -> % change. */
 export function stats(data, k, wi) {
@@ -38,6 +42,7 @@ export function stats(data, k, wi) {
   let extraInc = 0;
   let auto = 0;
   items.forEach((i) => {
+    if (i.t === 'x') return;
     if (i.t === 'i') {
       extraInc += i.a;
       return;
@@ -59,6 +64,7 @@ export function stats(data, k, wi) {
   let prevSrc = '';
   if (isCur && k >= st.startMonth) {
     st.recurring.forEach((r) => {
+      if (isSave(r) || !recActive(r, k)) return;
       if (Math.min(r.day, D) > dayNow) {
         pending += r.a;
         pendByCat[CAT[r.c] ? r.c : 'other'] += r.a;
@@ -78,7 +84,7 @@ export function stats(data, k, wi) {
       if (i.t === 'e' && !i.auto && i.a > bigCut) big += i.a;
     });
     if (prevDaily == null) {
-      const recTot = st.recurring.reduce((a, r) => a + r.a, 0);
+      const recTot = st.recurring.reduce((a, r) => a + (isSave(r) || !recActive(r, k) ? 0 : r.a), 0);
       prevDaily = Math.max(0, budget - recTot) / D;
       prevSrc = 'budget';
     }

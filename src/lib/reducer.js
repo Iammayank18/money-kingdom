@@ -8,7 +8,15 @@ import { makeDemo, freshState } from './demo.js';
  */
 export const initState = (stored) =>
   stored
-    ? { data: { settings: stored.settings, months: stored.months || {}, loans: Array.isArray(stored.loans) ? stored.loans : [] }, mode: 'local' }
+    ? {
+        data: {
+          settings: stored.settings,
+          months: stored.months || {},
+          loans: Array.isArray(stored.loans) ? stored.loans : [],
+          accounts: Array.isArray(stored.accounts) ? stored.accounts : [],
+        },
+        mode: 'local',
+      }
     : { data: makeDemo(), mode: 'demo' };
 
 const own = (state) => (state.mode === 'demo' ? { data: freshState(state.data), mode: 'local' } : state);
@@ -45,6 +53,24 @@ export function reducer(state, a) {
     }
     case 'delRecurring':
       return withSettings(state, { recurring: state.data.settings.recurring.filter((r) => r.id !== a.id) });
+    case 'putRecurring': {
+      const s = own(state);
+      const list = s.data.settings.recurring;
+      const at = list.findIndex((r) => r.id === a.item.id);
+      const next = at < 0 ? [...list, a.item] : list.map((r) => (r.id === a.item.id ? a.item : r));
+      return withSettings(s, { recurring: next });
+    }
+    case 'setSettings':
+      return withSettings(own(state), a.patch);
+
+    case 'putAccount': {
+      const s = own(state);
+      const list = s.data.accounts;
+      const at = list.findIndex((x) => x.id === a.item.id);
+      return withData(s, { accounts: at < 0 ? [...list, a.item] : list.map((x) => (x.id === a.item.id ? a.item : x)) });
+    }
+    case 'delAccount':
+      return withData(state, { accounts: state.data.accounts.filter((x) => x.id !== a.id) });
 
     case 'updateLoans': // a.fn: (loans) => loans, pure
       return withData(own(state), { loans: a.fn(own(state).data.loans) });

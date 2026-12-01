@@ -6,6 +6,7 @@ import { CUR, TODAY } from './lib/dates.js';
 import { inr } from './lib/format.js';
 import { babuLine, stats, tier } from './lib/calc.js';
 import { blankLoanForm, blankRecForm } from './lib/forms.js';
+import { balances } from './lib/money.js';
 import { loanSum } from './lib/loans.js';
 import { charTips } from './lib/tips.js';
 import { cleanSettings } from './lib/backup.js';
@@ -44,6 +45,7 @@ export default function App() {
   const [udForm, setUdForm] = useState(() => blankLoanForm('diya'));
   const [partId, setPartId] = useState(null);
   const [recForm, setRecForm] = useState(blankRecForm);
+  const [acForm, setAcForm] = useState({ id: '', type: 'bank', n: '', bal: '', limit: '', dueDay: '', target: '' });
   const [tip, setTip] = useState(null); // character speech override: { text, until }
 
   const canvasRef = useRef(null);
@@ -63,6 +65,7 @@ export default function App() {
   const ws = useMemo(() => (wiOn ? stats(data, month, wi) : s), [wiOn, data, month, wi, s]);
   const T = tier(ws.health);
   const loans = useMemo(() => loanSum(data.loans), [data.loans]);
+  const bal = useMemo(() => balances(data), [data]);
   const char = data.settings.char || 'gullu';
   const bubbleText = tip && tip.until > Date.now() ? tip.text : babuLine(data, ws);
 
@@ -76,7 +79,7 @@ export default function App() {
   const startOwn = (silent) => {
     dispatch({ type: 'startOwn' });
     setMonth(CUR);
-    if (!silent) toast('Tumhara apna data shuru! Income aur goal Setup tab mein set karo.');
+    if (!silent) toast('Tumhara apna data shuru! Pehle Paisa tab mein accounts, fir Setup mein income aur goal set karo.');
   };
   const openInfo = useCallback((key, id, el) => setInfo((cur) => (cur && cur.id === id ? null : { key, id, el })), []);
   const closeInfo = useCallback(() => setInfo(null), []);
@@ -262,8 +265,8 @@ export default function App() {
   }, [pick]);
 
   const ctx = {
-    data, mode, month, tab, setTab, filter, setFilter, wi, setWi, full, setFull, scene, info,
-    udForm, setUdForm, partId, setPartId, recForm, setRecForm,
+    data, bal, mode, month, tab, setTab, filter, setFilter, wi, setWi, full, setFull, scene, info,
+    udForm, setUdForm, partId, setPartId, recForm, setRecForm, acForm, setAcForm,
     apply, toast, startOwn, openInfo, closeInfo, setMonth,
     onFormFocus: () => isPhone() && !full && setFull(true),
     onFormSubmitted: () => isPhone() && setTimeout(() => setFull(false), 60),
@@ -278,7 +281,7 @@ export default function App() {
         <em>{charName(char)}</em>
         <span>{bubbleText}</span>
       </div>
-      <StatsRow s={s} loans={loans} goal={data.settings.goal} />
+      <StatsRow s={s} loans={loans} goal={data.settings.goal} data={data} bal={bal} />
       <Dock dockRef={dockRef} />
       <div className="camctl glass" role="group" aria-label="Camera">
         <button aria-label="Zoom in" onClick={() => scene && scene.zoomBy && scene.zoomBy(0.82)}>+</button>

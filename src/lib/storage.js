@@ -25,7 +25,7 @@ export const timeMode = () => get(LST) || 'auto';
 export const saveTimeMode = (m) => set(LST, m);
 
 export function lsSave(data) {
-  set(LS, JSON.stringify({ settings: data.settings, months: data.months, loans: data.loans }));
+  set(LS, JSON.stringify({ settings: data.settings, months: data.months, loans: data.loans, accounts: data.accounts }));
 }
 export function lsLoad() {
   try {

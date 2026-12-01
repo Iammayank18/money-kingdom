@@ -40,3 +40,18 @@ export const nextMonthDate = () => {
   if (d.getDate() !== NOW.getDate()) d.setDate(0);
   return ymd(d);
 };
+
+export const monthDiff = (a, b) => {
+  const [y1, m1] = a.split('-').map(Number);
+  const [y2, m2] = b.split('-').map(Number);
+  return (y2 - y1) * 12 + (m2 - m1);
+};
+
+/** Days from today until the next time `day` (1–31) comes round, 0 if it is today. */
+export function daysUntilDay(day) {
+  const today = NOW.getDate();
+  const d = Math.min(day, dim(CUR));
+  if (d >= today) return d - today;
+  const nk = addMonth(CUR, 1);
+  return dim(CUR) - today + Math.min(day, dim(nk));
+}

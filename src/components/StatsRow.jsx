@@ -1,5 +1,6 @@
 import { inr } from '../lib/format.js';
 import InfoButton from './InfoButton.jsx';
+import { safeToSpend } from '../lib/plan.js';
 
 function Stat({ info, label, name, value, sub, valueColor, subColor, hidden }) {
   return (
@@ -12,7 +13,8 @@ function Stat({ info, label, name, value, sub, valueColor, subColor, hidden }) {
   );
 }
 
-export default function StatsRow({ s, loans, goal }) {
+export default function StatsRow({ s, loans, goal, data, bal }) {
+  const safe = data.accounts.length ? safeToSpend(data, bal) : null;
   const left = s.budget - s.spent;
   const over = s.projected - s.budget;
   const overTxt = over > 0 ? inr(over) + ' budget se zyada' : inr(-over) + ' budget se kam';
@@ -21,6 +23,9 @@ export default function StatsRow({ s, loans, goal }) {
   const showLoan = loans.recv > 0 || loans.give > 0;
   return (
     <section className="stats" aria-label="Is mahine ke numbers">
+      {safe && (
+        <Stat info="money" label="Abhi kharch layak" name="Abhi kharch layak" value={inr(safe.amt)} valueColor={safe.amt < 0 ? 'var(--bad)' : ''} sub={safe.T.cardDue ? 'card bill ' + inr(safe.T.cardDue) + ' ke baad' : 'bills ke baad'} />
+      )}
       <Stat info="spent" label="Kharcha" name="Kharcha" value={inr(s.spent)} sub={'budget ' + inr(s.budget)} />
       {s.isCur ? (
         <Stat info="daily" label="Roz ka limit" name="Roz ka limit" value={daily > 0 ? inr(daily) : '₹0'} valueColor={daily > 0 ? '' : 'var(--bad)'} sub={daily > 0 ? daysLeft + ' din baaki' : 'budget khatam'} />

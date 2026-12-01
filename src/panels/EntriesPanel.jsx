@@ -12,9 +12,11 @@ export default function EntriesPanel() {
   const items = monthItems(data, month).sort((a, b) => b.d.localeCompare(a.d) || (a.auto ? 1 : 0) - (b.auto ? 1 : 0));
   const exp = items.filter((i) => i.t === 'e');
   const inc = items.filter((i) => i.t === 'i');
+  const xfr = items.filter((i) => i.t === 'x');
+  const accName = (id) => (data.accounts.find((a) => a.id === id) || {}).n;
   const present = CATS.filter((c) => exp.some((i) => i.c === c.id));
-  const f = filter !== 'all' && filter !== 'inc' && !present.some((c) => c.id === filter) ? 'all' : filter;
-  const shown = items.filter((i) => f === 'all' || (f === 'inc' ? i.t === 'i' : i.t === 'e' && i.c === f));
+  const f = filter !== 'all' && filter !== 'inc' && filter !== 'x' && !present.some((c) => c.id === filter) ? 'all' : filter;
+  const shown = items.filter((i) => f === 'all' || (f === 'inc' ? i.t === 'i' : f === 'x' ? i.t === 'x' : i.t === 'e' && i.c === f));
 
   const remove = (i) => {
     if (mode === 'demo') {
@@ -49,6 +51,11 @@ export default function EntriesPanel() {
           <i></i>Income
         </button>
       )}
+      {xfr.length > 0 && (
+        <button className="chip" style={{ '--cc': 'var(--ink2)' }} aria-pressed={f === 'x'} onClick={() => setFilter('x')}>
+          <i></i>Transfer
+        </button>
+      )}
     </div>
   );
 
@@ -81,16 +88,17 @@ export default function EntriesPanel() {
           <div className="day" key={d}>
             <div className="day-h"><span>{lbl}</span><span className="num">{tot ? inr(tot) : ''}</span></div>
             {list.map((i) => {
-              const c = i.t === 'i' ? { n: 'Income', c: 'var(--good)' } : CAT[i.c] || CAT.other;
-              const name = i.n || c.n;
+              const c = i.t === 'i' ? { n: 'Income', c: 'var(--good)' } : i.t === 'x' ? { n: 'Transfer', c: 'var(--ink2)' } : CAT[i.c] || CAT.other;
+              const name = i.n || (i.t === 'x' ? 'Transfer' : c.n);
+              const where = i.t === 'x' ? [accName(i.acc), accName(i.to)].filter(Boolean).join(' → ') : accName(i.acc);
               return (
                 <div className="tx" key={i.id}>
-                  <div className="ic" style={{ '--cc': c.c }}>{name.trim().charAt(0).toUpperCase() || '₹'}</div>
+                  <div className="ic" style={{ '--cc': c.c }}>{i.t === 'x' ? '⇄' : name.trim().charAt(0).toUpperCase() || '₹'}</div>
                   <div style={{ minWidth: 0 }}>
                     <div className="t">{name}</div>
-                    <div className="s">{c.n}{i.auto && <span className="tag">auto</span>}</div>
+                    <div className="s">{c.n}{where ? ' · ' + where : ''}{i.auto && <span className="tag">auto</span>}</div>
                   </div>
-                  <div className={'a num' + (i.t === 'i' ? ' in' : '')}>{i.t === 'i' ? '+' : ''}{inr(i.a)}</div>
+                  <div className={'a num' + (i.t === 'i' ? ' in' : i.t === 'x' ? ' mv' : '')}>{i.t === 'i' ? '+' : ''}{inr(i.a)}</div>
                   {i.auto ? <span></span> : <button className="del" aria-label={'Entry hatao: ' + name + ' ' + inr(i.a)} onClick={() => remove(i)}>×</button>}
                 </div>
               );
@@ -98,7 +106,7 @@ export default function EntriesPanel() {
           </div>
         );
       })}
-      {items.some((i) => i.auto) && <p className="sub">"auto" wale har mahine apne aap judte hain. Inhe Setup tab mein badlo.</p>}
+      {items.some((i) => i.auto) && <p className="sub">"auto" wale har mahine apne aap judte hain. Inhe Bills & EMI tab mein badlo. Transfer kharche mein nahi gine jaate.</p>}
     </>
   );
 }

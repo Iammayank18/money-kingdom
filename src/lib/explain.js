@@ -2,6 +2,8 @@ import { CUR, addMonth, mName } from './dates.js';
 import { inr } from './format.js';
 import { stats, savingsOutlook } from './calc.js';
 import { leftOf, loanSum, paidOf } from './loans.js';
+import { safeToSpend } from './plan.js';
+import { groupOf, balances } from './money.js';
 
 const R = (op, l, v, cls) => ({ op, l, v, cls });
 
@@ -148,6 +150,25 @@ export function explain(key, data, month) {
         f: 'Pichle ' + n + ' mahine ki bachat ka average',
         rows: rows.concat([R('÷', 'Mahine', n + ''), R('=', 'Average', inr(tot / n), 'tot')]),
         n: 'Bachat = us mahine ki income − kharcha.',
+      };
+    }
+    case 'money': {
+      const bal = balances(data);
+      const sf = safeToSpend(data, bal);
+      const liq = (data.accounts || []).filter((a) => groupOf(a) === 'liquid');
+      const rows = liq.slice(0, 5).map((a, i) => R(i ? '+' : '', a.n, inr(bal[a.id] || 0)));
+      if (sf.T.cardDue) rows.push(R('−', 'Card ka baaki bill', inr(sf.T.cardDue)));
+      if (sf.p.fixed) rows.push(R('−', 'Is mahine ke baaki bills', inr(sf.p.fixed)));
+      if (sf.p.save) rows.push(R('−', 'Is mahine ki baaki SIP', inr(sf.p.save)));
+      if (sf.giveBack) rows.push(R('−', 'Udhaar lautana (is mahine / late)', inr(sf.giveBack)));
+      const sal = sf.amt - (sf.T.net - sf.p.fixed - sf.p.save - sf.giveBack);
+      if (sal) rows.push(R('+', 'Salary abhi aani hai', inr(sal)));
+      rows.push(R('=', 'Abhi kharch layak', inr(sf.amt), 'tot'));
+      return {
+        t: 'Abhi kharch layak',
+        f: 'Cash + bank + UPI − card bill − is mahine ke baaki fixed kharche',
+        rows,
+        n: 'Savings isme nahi gini, woh alag rakhi hai. Roz ka kharcha (khaana, cab) isi mein se jaayega.',
       };
     }
     default:

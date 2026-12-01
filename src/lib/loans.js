@@ -16,8 +16,11 @@ export function cleanLoan(l) {
     d: DATE_RE.test(l.d) ? l.d : TODAY,
     due: DATE_RE.test(l.due) ? l.due : '',
     n: String(l.n || '').slice(0, 60),
-    paid: Array.isArray(l.paid) ? l.paid.filter((p) => p && typeof p.a === 'number').map((p) => ({ d: p.d || TODAY, a: Math.round(p.a) })) : [],
+    paid: Array.isArray(l.paid)
+      ? l.paid.filter((p) => p && typeof p.a === 'number').map((p) => ({ d: p.d || TODAY, a: Math.round(p.a), ...(p.acc ? { acc: String(p.acc) } : {}) }))
+      : [],
     closed: !!l.closed,
+    ...(l.acc ? { acc: String(l.acc) } : {}),
   };
 }
 
