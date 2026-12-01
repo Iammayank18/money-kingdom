@@ -2,11 +2,23 @@ import { mName } from '../lib/dates.js';
 import { adviceLine } from '../lib/calc.js';
 import { inr } from '../lib/format.js';
 import InfoButton from './InfoButton.jsx';
+import { useApp } from '../AppContext.js';
 
 /** Budget health: score, tier, one line of advice and the why. `ws` may be the what-if stats. */
 export default function Hud({ data, s, ws, T, wiOn }) {
+  const { setTab } = useApp();
   const goal = data.settings.goal;
   const pct = Math.round(ws.health * 100);
+  if (!(data.settings.income > 0)) {
+    return (
+      <section className="hud card">
+        <span className="hud-l">Budget health</span>
+        <b className="hud-empty">Pehle income set karo</b>
+        <p className="why">Monthly income aur bachat goal daaloge, tab budget, health aur roz ka limit dikhega.</p>
+        <button className="btn sm" style={{ justifySelf: 'start' }} onClick={() => setTab('setup')}>Setup kholo</button>
+      </section>
+    );
+  }
   return (
     <section className="hud card" aria-live="polite">
       <InfoButton k="health" label="Budget health" />

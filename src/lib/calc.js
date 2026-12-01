@@ -44,7 +44,7 @@ export function stats(data, k, wi) {
   items.forEach((i) => {
     if (i.t === 'x') return;
     if (i.t === 'i') {
-      extraInc += i.a;
+      if (!i.sal) extraInc += i.a;
       return;
     }
     const c = CAT[i.c] ? i.c : 'other';

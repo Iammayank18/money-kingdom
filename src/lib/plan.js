@@ -46,10 +46,17 @@ export function pendingThisMonth(data) {
   return { fixed: sumA(list.filter((r) => !isSave(r))), save: sumA(list.filter(isSave)), list };
 }
 
-export function salaryPending(data) {
-  const st = data.settings;
-  return st.incomeAcc && st.incomeDay && Math.min(st.incomeDay, dim(CUR)) > NOW.getDate() ? st.income : 0;
+/**
+ * This month's salary: 'in' once it is in a balance (marked, or added as a salary entry),
+ * 'pending' when the user said it has not come yet, '' while unknown.
+ */
+export function salaryState(data, k = CUR) {
+  const got = (data.months[k] || []).some((i) => i.t === 'i' && i.sal);
+  return got ? 'in' : ((data.settings.salary || {})[k] || '');
 }
+
+/** Only salary the user confirmed is still to come counts; unknown counts as nothing. */
+export const salaryPending = (data) => (salaryState(data) === 'pending' ? data.settings.income : 0);
 
 /** "Abhi kharch layak": spendable money once this month's bills, SIPs and udhaar to return are set aside. */
 export function safeToSpend(data, bal = balances(data)) {

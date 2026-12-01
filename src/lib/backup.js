@@ -36,6 +36,7 @@ export function parseBackup(text) {
           n: String(i.n || '').slice(0, 60),
           t: i.t === 'i' || i.t === 'x' ? i.t : 'e',
           ...(i.acc ? { acc: String(i.acc) } : {}),
+          ...(i.t === 'i' && i.sal ? { sal: true } : {}),
           ...(i.t === 'x' && i.to ? { to: String(i.to) } : {}),
         }));
     }

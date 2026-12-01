@@ -55,6 +55,7 @@ button{cursor:pointer}
 .pill i{width:9px;height:9px;border-radius:50%;background:var(--pc,var(--good))}
 .meter{height:8px;border-radius:99px;background:var(--soft2);overflow:hidden}
 .meter div{height:100%;border-radius:99px;transition:width .3s}
+.hud-empty{font-family:var(--f-display);font-size:22px;font-weight:800}
 .advice{margin:2px 0 0;font-weight:700;font-size:14px}
 .why{margin:0;font-size:12.5px;color:var(--ink2)}
 .why b{color:var(--ink)}
@@ -246,8 +247,7 @@ details.done[open] summary{margin-bottom:8px}
 .mbar{height:6px;border-radius:99px;background:rgba(0,0,0,.07);overflow:hidden;margin-top:6px}
 .mbar div{height:100%;border-radius:99px;background:var(--good)}
 .mbar.warn div{background:var(--warn)} .mbar.bad div{background:var(--bad)}
-.acc-form,.rec-form,.salary{display:grid;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px}
-.salary b{font-family:var(--f-display);font-size:15px}
+.acc-form,.rec-form{display:grid;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px}
 
 /* bills */
 .delta.warn{background:var(--warn-soft);color:#7A4E00}
@@ -313,6 +313,22 @@ details.done[open] summary{margin-bottom:8px}
 .bill-add:hover{border-color:var(--ink);background:var(--soft)}
 .bill-add span{grid-row:1/3;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--ink);color:#fff;font-size:20px;line-height:1}
 .bill-add small{font-size:12px;font-weight:500;color:var(--muted)}
+
+/* salary */
+.salary-card{border-radius:16px;padding:12px 14px;display:grid;gap:10px;border:1.5px solid var(--line);background:#fff}
+.salary-card.ask{border-color:#F2C77A;background:var(--warn-soft)}
+.salary-card.pending{background:#EAF2FD;border-color:#D3E3F8}
+.salary-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.salary-h span{display:block;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:800;color:var(--muted)}
+.salary-h b{font-family:var(--f-display);font-size:20px;font-weight:800}
+.salary-h em{font-style:normal;font-weight:800;font-size:12.5px;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.06);white-space:nowrap}
+.salary-card.in .salary-h em{background:var(--good-soft);color:var(--good)}
+.salary-card.ask .salary-h em{background:#fff;color:#7A4E00}
+.salary-add{display:grid;gap:10px}
+.salary-set summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.salary-set[open] summary{margin-bottom:8px}
+.linkbtn{justify-self:start;border:0;background:none;padding:0;font-size:12.5px;font-weight:700;color:var(--ink2);text-decoration:underline}
+.salchip{justify-self:start}
 
 @media (max-width:1060px){
   .overview{grid-template-columns:minmax(0,1fr)}

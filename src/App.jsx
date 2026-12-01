@@ -58,7 +58,7 @@ export default function App() {
   const startOwn = (silent) => {
     dispatch({ type: 'startOwn' });
     setMonth(CUR);
-    if (!silent) toast('Tumhara apna data shuru! Pehle Paisa tab mein accounts, fir Setup mein income aur goal set karo.');
+    if (!silent) toast('Sab khaali hai. Setup mein income aur goal, fir Paisa tab mein accounts daalo.');
   };
   const openInfo = useCallback((key, id, el) => setInfo((cur) => (cur && cur.id === id ? null : { key, id, el })), []);
   const closeInfo = useCallback(() => setInfo(null), []);
@@ -91,10 +91,20 @@ export default function App() {
     };
   }, [adding]);
 
+  const resetUi = () => {
+    setUdForm(blankLoanForm('diya'));
+    setRecForm(blankRecForm());
+    setAcForm({ id: '', type: 'bank', n: '', bal: '', limit: '', dueDay: '', target: '' });
+    setPartId(null);
+    setFilter('all');
+    setWi({});
+    setMonth(CUR);
+  };
+
   const ctx = {
     data, bal, mode, month, tab, setTab, filter, setFilter, wi, setWi, info,
     udForm, setUdForm, partId, setPartId, recForm, setRecForm, acForm, setAcForm,
-    apply, toast, startOwn, openInfo, closeInfo, setMonth,
+    apply, toast, startOwn, resetUi, openInfo, closeInfo, setMonth,
     onFormSubmitted: () => isPhone() && setAdding(false),
   };
 

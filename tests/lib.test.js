@@ -80,6 +80,17 @@ describe('reducer', () => {
     expect(s2.data.months[CUR]).toEqual([]);
     expect(s1.data.months[CUR]).toEqual([item]);
   });
+  it('reset leaves nothing behind: no demo, no income, no budgets', () => {
+    const s = reducer(initState(null), { type: 'reset' });
+    expect(s.mode).toBe('local');
+    expect(s.data.settings.income).toBe(0);
+    expect(s.data.settings.goal).toBe(0);
+    expect(Object.values(s.data.settings.budgets).every((v) => v === 0)).toBe(true);
+    expect(s.data.months).toEqual({});
+    expect(s.data.loans).toEqual([]);
+    expect(s.data.accounts).toEqual([]);
+    expect(s.data.settings.recurring).toEqual([]);
+  });
   it('clamps the viewed month to the data range', () => {
     const d = freshState();
     expect(clampMonth(addMonth(CUR, 2), d)).toBe(CUR);

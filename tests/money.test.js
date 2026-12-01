@@ -4,7 +4,7 @@ import { freshState, makeDemo } from '../src/lib/demo.js';
 import { stats, monthItems } from '../src/lib/calc.js';
 import { reducer, initState } from '../src/lib/reducer.js';
 import { balances, moneyTotals, openingFor, shownBalance } from '../src/lib/money.js';
-import { nextMonthPlan, safeToSpend, udhaarFlow, variableEstimate } from '../src/lib/plan.js';
+import { nextMonthPlan, safeToSpend, salaryState, udhaarFlow, variableEstimate } from '../src/lib/plan.js';
 import { emisLeft, recActive } from '../src/lib/recurring.js';
 import { parseBackup, backupText, csvText } from '../src/lib/backup.js';
 import { explain } from '../src/lib/explain.js';
@@ -50,10 +50,15 @@ describe('balances', () => {
     const fixed = { ...d, accounts: [d.accounts[0], { ...card, opening: openingFor(card, 1234, b) }, d.accounts[2]] };
     expect(shownBalance(fixed.accounts[1], balances(fixed))).toBe(1234);
   });
-  it('salary lands on its day after the account was set up', () => {
+  it('salary never lands in a balance by itself', () => {
     const d = { ...base(), settings: { ...base().settings, income: 40000, incomeAcc: 'bank', incomeDay: 1 } };
-    const landed = NOW.getDate() >= 1 && day(1) > daysAgo(5) ? 40000 : 0;
-    expect(balances(d).bank).toBe(10000 + landed);
+    expect(balances(d).bank).toBe(10000);
+  });
+  it('a salary entry moves the balance but is not extra income', () => {
+    const d = withMonth({ ...base(), settings: { ...base().settings, income: 40000 } }, [{ id: 's', d: TODAY, a: 40000, c: 'inc', n: 'Salary', t: 'i', sal: true, acc: 'bank' }]);
+    expect(balances(d).bank).toBe(50000);
+    expect(stats(d, CUR).income).toBe(40000);
+    expect(salaryState(d)).toBe('in');
   });
 });
 
@@ -123,6 +128,15 @@ describe('next month plan', () => {
     ]);
     expect(f.nextMonth).toBe(600);
     expect(f.late).toBe(50);
+  });
+  it('salary counts toward kharch layak only when marked "aani hai"', () => {
+    const d = { ...base(), settings: { ...base().settings, income: 40000, incomeAcc: 'bank', incomeDay: 28 } };
+    expect(safeToSpend(d).amt).toBe(8000);
+    d.settings.salary = { [CUR]: 'in' };
+    expect(safeToSpend(d).amt).toBe(8000);
+    d.settings.salary = { [CUR]: 'pending' };
+    expect(safeToSpend(d).amt).toBe(48000);
+    expect(nextMonthPlan(d).money.salary).toBe(40000);
   });
   it('safe to spend keeps card bill and pending bills aside', () => {
     const d = base();

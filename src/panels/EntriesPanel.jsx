@@ -96,7 +96,7 @@ export default function EntriesPanel() {
                   <div className="ic" style={{ '--cc': c.c }}>{i.t === 'x' ? '⇄' : name.trim().charAt(0).toUpperCase() || '₹'}</div>
                   <div style={{ minWidth: 0 }}>
                     <div className="t">{name}</div>
-                    <div className="s">{c.n}{where ? ' · ' + where : ''}{i.auto && <span className="tag">auto</span>}</div>
+                    <div className="s">{c.n}{where ? ' · ' + where : ''}{i.auto && <span className="tag">auto</span>}{i.sal && <span className="tag">salary</span>}</div>
                   </div>
                   <div className={'a num' + (i.t === 'i' ? ' in' : i.t === 'x' ? ' mv' : '')}>{i.t === 'i' ? '+' : ''}{inr(i.a)}</div>
                   {i.auto ? <span></span> : <button className="del" aria-label={'Entry hatao: ' + name + ' ' + inr(i.a)} onClick={() => remove(i)}>×</button>}

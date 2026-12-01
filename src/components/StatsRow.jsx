@@ -1,6 +1,6 @@
 import { inr } from '../lib/format.js';
 import InfoButton from './InfoButton.jsx';
-import { safeToSpend } from '../lib/plan.js';
+import { safeToSpend, salaryState } from '../lib/plan.js';
 
 function Stat({ info, label, name, value, sub, valueColor, subColor, hidden }) {
   return (
@@ -21,12 +21,23 @@ export default function StatsRow({ s, loans, goal, data, bal }) {
   const daysLeft = s.D - s.dayNow + 1;
   const daily = (s.budget - s.spent - s.pending) / daysLeft;
   const showLoan = loans.recv > 0 || loans.give > 0;
+  const noBudget = !(data.settings.income > 0);
   return (
     <section className="stats" aria-label="Is mahine ke numbers">
       {safe && (
-        <Stat info="money" label="Abhi kharch layak" name="Abhi kharch layak" value={inr(safe.amt)} valueColor={safe.amt < 0 ? 'var(--bad)' : ''} sub={safe.T.cardDue ? 'card bill ' + inr(safe.T.cardDue) + ' ke baad' : 'bills ke baad'} />
+        <Stat
+          info="money"
+          label="Abhi kharch layak"
+          name="Abhi kharch layak"
+          value={inr(safe.amt)}
+          valueColor={safe.amt < 0 ? 'var(--bad)' : ''}
+          sub={data.settings.income > 0 && !salaryState(data) ? 'Salary aayi? Paisa tab mein batao' : safe.T.cardDue ? 'card bill ' + inr(safe.T.cardDue) + ' ke baad' : 'bills ke baad'}
+          subColor={data.settings.income > 0 && !salaryState(data) ? 'var(--warn)' : ''}
+        />
       )}
-      <Stat info="spent" label="Kharcha" name="Kharcha" value={inr(s.spent)} sub={'budget ' + inr(s.budget)} />
+      <Stat info="spent" label="Kharcha" name="Kharcha" value={inr(s.spent)} sub={noBudget ? 'is mahine ab tak' : 'budget ' + inr(s.budget)} />
+      {!noBudget && (
+        <>
       {s.isCur ? (
         <Stat info="daily" label="Roz ka limit" name="Roz ka limit" value={daily > 0 ? inr(daily) : '₹0'} valueColor={daily > 0 ? '' : 'var(--bad)'} sub={daily > 0 ? daysLeft + ' din baaki' : 'budget khatam'} />
       ) : (
@@ -41,6 +52,8 @@ export default function StatsRow({ s, loans, goal, data, bal }) {
         sub={s.isCur ? overTxt : (s.spent - s.budget > 0 ? inr(s.spent - s.budget) + ' budget se zyada' : inr(-(s.spent - s.budget)) + ' budget se kam')}
         subColor={(s.isCur ? over : s.spent - s.budget) > 0 ? 'var(--bad)' : ''}
       />
+        </>
+      )}
       <Stat
         info="loan"
         label="Udhaar"

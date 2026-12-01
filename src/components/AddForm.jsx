@@ -19,6 +19,7 @@ export default function AddForm() {
   const [err, setErr] = useState('');
   const [acc, setAcc] = useState(() => defaultAcc(data));
   const [to, setTo] = useState('');
+  const [isSal, setIsSal] = useState(false);
   const amtRef = useRef(null);
   const isExp = type === 'e';
   const isX = type === 'x';
@@ -57,6 +58,10 @@ export default function AddForm() {
     const item = { id: uid(), d, a, c: isExp ? cat : isX ? 'other' : 'inc', n: note.trim().slice(0, 60), t: type };
     if (fromAcc && !wasDemo) item.acc = fromAcc;
     if (isX) item.to = toAcc;
+    if (type === 'i' && isSal) {
+      item.sal = true;
+      if (!item.n) item.n = 'Salary';
+    }
     const next = apply({ type: 'addTx', mk, item });
     setMonth(mk);
     const after = stats(next.data, mk).health;
@@ -68,6 +73,7 @@ export default function AddForm() {
     setAmt('');
     setNote('');
     setCatManual(false);
+    setIsSal(false);
     amtRef.current.focus();
     onFormSubmitted();
   };
@@ -98,6 +104,11 @@ export default function AddForm() {
           <AccountChips label={isExp ? 'Kahan se gaya' : isX ? 'Kahan se' : 'Kahan aaya'} accounts={accounts} bal={bal} value={fromAcc} onChange={setAcc} only={isExp ? null : nonCard} />
           {isX && <AccountChips label="Kahan gaya (card bill, savings…)" accounts={accounts} bal={bal} value={toAcc} onChange={setTo} only={(a) => a.id !== fromAcc} />}
         </>
+      )}
+      {type === 'i' && (
+        <button type="button" className="chip salchip" aria-pressed={isSal} onClick={() => setIsSal(!isSal)}>
+          {isSal ? '✓ ' : ''}Yeh meri monthly salary hai
+        </button>
       )}
       {isX && <p className="sub">Card ka bill bharna ya savings mein daalna kharcha nahi hai, bas paisa ek jagah se dusri jagah gaya.</p>}
       <div className="row2">

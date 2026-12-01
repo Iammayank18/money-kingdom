@@ -1,4 +1,4 @@
-import { CUR, TODAY, addMonth, dim, pad } from './dates.js';
+import { CUR, TODAY, addMonth } from './dates.js';
 import { monthItems } from './calc.js';
 
 export const ACC_TYPES = [
@@ -13,8 +13,9 @@ export const groupOf = (a) => (ACC_TYPE[a.type] || ACC_TYPE.bank).g;
 
 /**
  * Current balance of every account. An account starts at `opening` on its `since` date;
- * manual entries from that date on move it, auto entries (recurring, salary) only after it,
+ * manual entries from that date on move it, auto (recurring) entries only after it,
  * because the balance typed on that day already includes what was due that day.
+ * Salary is never assumed: it moves a balance only as a real income entry.
  * Cards are negative while a bill is outstanding.
  */
 export function balances(data) {
@@ -32,7 +33,6 @@ export function balances(data) {
     bal[id] += v;
   };
   const first = accs.reduce((m, a) => (a.since < m ? a.since : m), TODAY).slice(0, 7);
-  const st = data.settings;
   for (let k = first; k <= CUR; k = addMonth(k, 1)) {
     monthItems(data, k).forEach((i) => {
       if (i.t === 'e') add(i.acc, -i.a, i.d, i.auto);
@@ -42,7 +42,6 @@ export function balances(data) {
         add(i.to, i.a, i.d, i.auto);
       }
     });
-    if (st.incomeAcc && st.incomeDay) add(st.incomeAcc, st.income, k + '-' + pad(Math.min(st.incomeDay, dim(k))), true);
   }
   (data.loans || []).forEach((l) => {
     const s = l.dir === 'diya' ? -1 : 1;

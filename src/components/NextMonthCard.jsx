@@ -46,24 +46,28 @@ export default function NextMonthCard() {
         {M && P.ud.nextMonth !== 0 && <Row op={P.ud.nextMonth > 0 ? '+' : '−'} l={'Udhaar, ' + nm + ' mein due'} v={inr(Math.abs(P.ud.nextMonth))} />}
         {M && <Row op="=" l={nm + ' end mein kharch layak'} v={inr(M.end)} cls="tot" />}
       </div>
-      <div className={'verdict ' + tone}>
-        <b className="num">
-          {M && M.end < 0
-            ? inr(-M.end) + ' kam pad sakte hain'
-            : P.bachat < 0
-              ? 'Kharcha salary se ' + inr(-P.bachat) + ' zyada'
-              : inr(P.bachat) + ' bachne ka andaza'}
-        </b>
-        <span>
-          {M && M.end < 0
-            ? 'Roz ka kharcha ghatao, ya koi bada kharcha aage khiskao.'
-            : P.bachat < 0
-              ? 'Pichli bachat se kaam chalega, par roz ka kharcha kam karna padega.'
-              : goalOk
-                ? 'Bachat goal ' + inr(P.goal) + ' poora. Roz ' + inr(daily) + ' tak kharch kar sakte ho.'
-                : 'Goal ' + inr(P.goal) + ' se ' + inr(P.goal - P.bachat) + ' kam. Roz ka kharcha thoda ghatao.'}
-        </span>
-      </div>
+      {!(P.income > 0) ? (
+        <div className="verdict warn"><b>Salary set nahi</b><span>Setup mein monthly income daalo, tab agle mahine ka hisaab banega.</span></div>
+      ) : (
+        <div className={'verdict ' + tone}>
+          <b className="num">
+            {M && M.end < 0
+              ? inr(-M.end) + ' kam pad sakte hain'
+              : P.bachat < 0
+                ? 'Kharcha salary se ' + inr(-P.bachat) + ' zyada'
+                : inr(P.bachat) + ' bachne ka andaza'}
+          </b>
+          <span>
+            {M && M.end < 0
+              ? 'Roz ka kharcha ghatao, ya koi bada kharcha aage khiskao.'
+              : P.bachat < 0
+                ? 'Pichli bachat se kaam chalega, par roz ka kharcha kam karna padega.'
+                : goalOk
+                  ? 'Bachat goal ' + inr(P.goal) + ' poora. Roz ' + inr(daily) + ' tak kharch kar sakte ho.'
+                  : 'Goal ' + inr(P.goal) + ' se ' + inr(P.goal - P.bachat) + ' kam. Roz ka kharcha thoda ghatao.'}
+          </span>
+        </div>
+      )}
       {(P.ending.length > 0 || P.lastEmis.length > 0 || P.ud.late !== 0) && (
         <div className="note">
           {P.ending.length > 0 && <div>🎉 {names(P.ending)} ki EMI is mahine khatam, agle mahine se {inr(P.ending.reduce((s, r) => s + r.a, 0))} bachega.</div>}

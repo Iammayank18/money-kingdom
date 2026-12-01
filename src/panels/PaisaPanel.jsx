@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useApp } from '../AppContext.js';
-import { TODAY, daysUntilDay } from '../lib/dates.js';
+import { CUR, TODAY, daysUntilDay, mName } from '../lib/dates.js';
 import { inr, parseAmt, uid } from '../lib/format.js';
 import { ACC_TYPES, ACC_TYPE, groupOf, moneyTotals, openingFor, shownBalance } from '../lib/money.js';
-import { safeToSpend } from '../lib/plan.js';
+import { safeToSpend, salaryState } from '../lib/plan.js';
 import { loanSum } from '../lib/loans.js';
 import NumField from '../components/NumField.jsx';
 import InfoButton from '../components/InfoButton.jsx';
 import Empty from './Empty.jsx';
+import AccountChips from '../components/AccountChips.jsx';
 
 const blank = (type = 'bank') => ({ id: '', type, n: '', bal: '', limit: '', dueDay: '', target: '' });
 const GROUPS = [
@@ -165,6 +166,7 @@ export default function PaisaPanel() {
               Card bill aur {safe.p.list.length ? 'is mahine ke baaki ' + safe.p.list.length + ' bills/SIP' : 'bills'} alag rakh ke. Savings isme nahi.
             </small>
           </div>
+          {st.income > 0 && <SalaryCard />}
           <div className="kpis">
             <div className="st"><span>Cash + bank + UPI</span><b className="num">{inr(T.liquid)}</b><small>{liquids.length} jagah</small></div>
             <div className="st"><span>Card ka bill</span><b className="num" style={T.cardDue ? { color: 'var(--bad)' } : undefined}>{inr(T.cardDue)}</b><small>{T.cardDue ? 'bharna baaki' : 'sab clear'}</small></div>
@@ -201,32 +203,93 @@ export default function PaisaPanel() {
         <button className="btn sm ghost" onClick={() => { setForm(blank()); setAdding(true); }}>+ Naya account</button>
       )}
 
-      {accs.length > 0 && <SalaryRow />}
     </>
   );
 }
 
+function SalaryCard() {
+  const { data, bal, apply, toast } = useApp();
+  const st = data.settings;
+  const liquid = data.accounts.filter((a) => groupOf(a) === 'liquid');
+  const state = salaryState(data);
+  const [adding, setAdding] = useState(false);
+  const [amt, setAmt] = useState(String(st.income || ''));
+  const [acc, setAcc] = useState('');
+  const to = liquid.some((a) => a.id === acc) ? acc : liquid.some((a) => a.id === st.incomeAcc) ? st.incomeAcc : (liquid[0] || {}).id || '';
+  const mn = mName(CUR, { month: 'long' });
+
+  const mark = (v) => {
+    const prev = st.salary || {};
+    const next = { ...prev };
+    if (v) next[CUR] = v;
+    else delete next[CUR];
+    apply({ type: 'setSettings', patch: { salary: next } });
+    setAdding(false);
+    if (v) toast(v === 'in' ? 'Theek hai, salary balance mein hai. Kuch extra nahi joda.' : 'Salary "aani hai" maan ke hisaab mein judi.', () => apply({ type: 'setSettings', patch: { salary: prev } }));
+  };
+  const add = () => {
+    const a = parseAmt(amt);
+    if (!(a > 0) || !to) return;
+    const item = { id: uid(), d: TODAY, a, c: 'inc', n: 'Salary', t: 'i', sal: true, acc: to };
+    apply({ type: 'addTx', mk: CUR, item });
+    setAdding(false);
+    toast(inr(a) + ' salary ' + (liquid.find((x) => x.id === to) || {}).n + ' mein judi.', () => apply({ type: 'removeTx', mk: CUR, id: item.id }));
+  };
+
+  return (
+    <div className={'salary-card ' + (state || 'ask')}>
+      <div className="salary-h">
+        <div>
+          <span>{mn} ki salary</span>
+          <b className="num">{inr(st.income)}</b>
+        </div>
+        <em>{state === 'in' ? '✓ Aa gayi' : state === 'pending' ? 'Aani hai' + (st.incomeDay ? ' · ' + st.incomeDay + ' tareekh' : '') : 'Aayi ya nahi?'}</em>
+      </div>
+      {!state && <p className="sub">Batao toh "abhi kharch layak" sahi banega. Tab tak salary nahi jodi.</p>}
+      {adding ? (
+        <div className="salary-add">
+          <div className="field"><label htmlFor="sal_amt">Kitni aayi (₹)</label><NumField id="sal_amt" value={amt} onChange={setAmt} /></div>
+          <AccountChips label="Kis account mein" accounts={data.accounts} bal={bal} value={to} onChange={setAcc} only={(a) => groupOf(a) === 'liquid'} />
+          <div className="btnrow"><button className="btn sm" onClick={add}>Add karo</button><button className="btn sm ghost" onClick={() => setAdding(false)}>Rehne do</button></div>
+        </div>
+      ) : state === 'in' ? (
+        (st.salary || {})[CUR] === 'in' && <button className="linkbtn" onClick={() => mark('')}>Galat mark hua? Badlo</button>
+      ) : (
+        <div className="btnrow">
+          {!state && <button className="btn sm" onClick={() => mark('in')}>Haan, balance mein hai</button>}
+          <button className={'btn sm' + (state ? '' : ' ghost')} onClick={() => setAdding(true)}>{state ? 'Aa gayi, add karo' : 'Haan, ab add karo'}</button>
+          {state === 'pending' ? (
+            <button className="btn sm ghost" onClick={() => mark('in')}>Balance mein pehle se hai</button>
+          ) : (
+            <button className="btn sm ghost" onClick={() => mark('pending')}>Abhi nahi aayi</button>
+          )}
+        </div>
+      )}
+      <details className="salary-set">
+        <summary>Salary kahan aur kab aati hai</summary>
+        <SalaryRow />
+      </details>
+    </div>
+  );
+}
+
 function SalaryRow() {
-  const { data, apply, toast } = useApp();
+  const { data, apply } = useApp();
   const st = data.settings;
   const opts = data.accounts.filter((a) => groupOf(a) === 'liquid');
   const set = (patch) => apply({ type: 'setSettings', patch });
   return (
-    <div className="salary">
-      <b>Salary {inr(st.income)}</b>
-      <p className="sub">Kis account mein, kis tareekh ko aati hai? Isse agle mahine ka hisaab aur sahi banega.</p>
-      <div className="grid2">
-        <div className="field">
-          <label htmlFor="sal_a">Account</label>
-          <select className="inp" id="sal_a" value={st.incomeAcc || ''} onChange={(e) => { set({ incomeAcc: e.target.value }); toast(e.target.value ? 'Salary har mahine is account mein judegi.' : 'Salary account hata diya.'); }}>
-            <option value="">Set nahi</option>
-            {opts.map((a) => <option key={a.id} value={a.id}>{a.n}</option>)}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="sal_d">Tareekh (1–31)</label>
-          <NumField id="sal_d" day placeholder="jaise 1" value={st.incomeDay || ''} onChange={(v) => set({ incomeDay: parseAmt(v) || 0 })} />
-        </div>
+    <div className="grid2">
+      <div className="field">
+        <label htmlFor="sal_a">Usually kis account mein</label>
+        <select className="inp" id="sal_a" value={st.incomeAcc || ''} onChange={(e) => set({ incomeAcc: e.target.value })}>
+          <option value="">Set nahi</option>
+          {opts.map((a) => <option key={a.id} value={a.id}>{a.n}</option>)}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="sal_d">Tareekh (1–31)</label>
+        <NumField id="sal_d" day placeholder="jaise 1" value={st.incomeDay || ''} onChange={(v) => set({ incomeDay: parseAmt(v) || 0 })} />
       </div>
     </div>
   );

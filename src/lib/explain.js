@@ -2,7 +2,7 @@ import { CUR, addMonth, mName } from './dates.js';
 import { inr } from './format.js';
 import { stats, savingsOutlook } from './calc.js';
 import { leftOf, loanSum, paidOf } from './loans.js';
-import { safeToSpend } from './plan.js';
+import { safeToSpend, salaryPending, salaryState } from './plan.js';
 import { groupOf, balances } from './money.js';
 
 const R = (op, l, v, cls) => ({ op, l, v, cls });
@@ -161,14 +161,17 @@ export function explain(key, data, month) {
       if (sf.p.fixed) rows.push(R('−', 'Is mahine ke baaki bills', inr(sf.p.fixed)));
       if (sf.p.save) rows.push(R('−', 'Is mahine ki baaki SIP', inr(sf.p.save)));
       if (sf.giveBack) rows.push(R('−', 'Udhaar lautana (is mahine / late)', inr(sf.giveBack)));
-      const sal = sf.amt - (sf.T.net - sf.p.fixed - sf.p.save - sf.giveBack);
+      const sal = salaryPending(data);
       if (sal) rows.push(R('+', 'Salary abhi aani hai', inr(sal)));
       rows.push(R('=', 'Abhi kharch layak', inr(sf.amt), 'tot'));
+      const ss = salaryState(data);
       return {
         t: 'Abhi kharch layak',
         f: 'Cash + bank + UPI − card bill − is mahine ke baaki fixed kharche',
         rows,
-        n: 'Savings isme nahi gini, woh alag rakhi hai. Roz ka kharcha (khaana, cab) isi mein se jaayega.',
+        n:
+          (ss === 'in' ? 'Is mahine ki salary balance mein aa chuki hai. ' : ss === 'pending' ? 'Salary abhi aani hai, isliye judi hai. ' : 'Salary aayi ya nahi, yeh Paisa tab mein batao. Tab tak nahi joda. ') +
+          'Savings isme nahi gini.',
       };
     }
     default:

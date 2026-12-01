@@ -9,7 +9,7 @@ import { lsClear } from '../lib/storage.js';
 import NumField from '../components/NumField.jsx';
 
 function DataTools() {
-  const { data, mode, month, apply, toast, startOwn, setMonth } = useApp();
+  const { data, mode, month, apply, toast, startOwn, setMonth, resetUi } = useApp();
   const [area, setArea] = useState(null); // null | 'copy' | 'restore'
   const [text, setText] = useState('');
   const [armed, setArmed] = useState(false);
@@ -49,10 +49,13 @@ function DataTools() {
       setArmed(true);
       return;
     }
+    const prev = data;
     lsClear();
     apply({ type: 'reset' });
-    setMonth(CUR);
-    toast('Sab data hata diya. Ab example data dikh raha hai.');
+    resetUi();
+    setArmed(false);
+    setArea(null);
+    toast('Sab data hata diya. Ab sab zero hai.', () => apply({ type: 'restore', data: prev }), 8000);
   };
 
   return (
@@ -61,7 +64,7 @@ function DataTools() {
         <button className="btn sm ghost" onClick={() => downloadCsv(data)}>CSV download</button>
         <button className="btn sm ghost" onClick={copy}>Backup copy karo</button>
         <button className="btn sm ghost" onClick={() => { setText(''); setArea('restore'); }}>Backup se restore</button>
-        <button className="btn sm danger" onClick={reset}>{mode === 'demo' ? 'Example data band karo' : armed ? 'Pakka? Dobara dabao' : 'Sab data hatao'}</button>
+        <button className="btn sm danger" onClick={reset}>{mode === 'demo' ? 'Example data hatao, zero se shuru' : armed ? 'Pakka? Sab zero ho jaayega' : 'Sab data hatao'}</button>
       </div>
       <div>
         {area === 'copy' && (

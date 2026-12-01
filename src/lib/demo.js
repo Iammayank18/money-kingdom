@@ -1,6 +1,6 @@
 import { CUR, NOW, addMonth, dim, pad, daysAgo, daysAhead } from './dates.js';
 import { mulberry } from './format.js';
-import { defaultBudgets } from './categories.js';
+import { CATS, defaultBudgets } from './categories.js';
 
 /** Example data shown until the user starts their own. Seeded, so it is stable per day. */
 export function makeDemo() {
@@ -11,7 +11,7 @@ export function makeDemo() {
     {id:'r3',n:'Jio Fiber + recharge',a:999,c:'bills',day:5},{id:'r4',n:'Bijli bill',a:1350,c:'bills',day:10},{id:'r5',n:'Netflix',a:199,c:'fun',day:12,kind:'sub',acc:'A4'},
     {id:'r6',n:'Phone EMI',a:2500,c:'bills',day:15,kind:'emi',acc:'A4',months:6,start:addMonth(CUR,-3)},
     {id:'r7',n:'Emergency SIP',a:3000,c:'other',day:2,kind:'save',acc:'A2',to:'A5'}],
-    incomeAcc:'A2',incomeDay:1};
+    incomeAcc:'A2',incomeDay:1,salary:{[CUR]:'in'}};
   settings.recurring.forEach((r)=>{if(!r.acc)r.acc='A2';});
   const mult={'-5':0.93,'-4':1.0,'-3':0.86,'-2':1.2,'-1':1.07,'0':1.1};
   const N={food:['Swiggy','Zomato','Chai + samosa','Office lunch','Dinner bahar','Dominos','Momos','Coffee'],groc:['Blinkit','Zepto','DMart','Sabzi','Doodh + bread'],travel:['Uber','Rapido','Petrol','Metro card','Auto'],shop:['Amazon','Myntra','Flipkart','Naye shoes','Shirt'],fun:['Movie (PVR)','Bowling','Dosto ke saath party','BookMyShow'],health:['Medicine','Doctor visit'],other:['Gift','Haircut','Laundry']};
@@ -46,14 +46,13 @@ export function makeDemo() {
     {id:'A5',n:'Emergency fund',type:'savings',opening:36000,since,limit:0,dueDay:0,target:100000}];
   return {settings,months,loans,accounts,demo:true};
 }
-/** Blank own-data state; keeps income and goal from whatever was showing. */
-export function freshState(prev) {
-  const ps = prev && prev.settings;
+/** Completely empty own data: no income, goal, budgets, accounts or entries. */
+export function freshState() {
   return {
     settings: {
-      income: ps ? ps.income : 50000,
-      goal: ps ? ps.goal : 15000,
-      budgets: defaultBudgets(),
+      income: 0,
+      goal: 0,
+      budgets: Object.fromEntries(CATS.map((c) => [c.id, 0])),
       startMonth: CUR,
       recurring: [],
       started: true,

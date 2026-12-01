@@ -19,14 +19,14 @@ export const initState = (stored) =>
       }
     : { data: makeDemo(), mode: 'demo' };
 
-const own = (state) => (state.mode === 'demo' ? { data: freshState(state.data), mode: 'local' } : state);
+const own = (state) => (state.mode === 'demo' ? { data: freshState(), mode: 'local' } : state);
 const withData = (state, patch) => ({ ...state, data: { ...state.data, ...patch } });
 const withSettings = (state, patch) => withData(state, { settings: { ...state.data.settings, ...patch } });
 
 export function reducer(state, a) {
   switch (a.type) {
     case 'startOwn':
-      return { data: freshState(state.data), mode: 'local' };
+      return { data: freshState(), mode: 'local' };
 
     case 'addTx': {
       const s = own(state);
@@ -76,7 +76,7 @@ export function reducer(state, a) {
     case 'restore':
       return { data: a.data, mode: 'local' };
     case 'reset':
-      return { data: makeDemo(), mode: 'demo' };
+      return { data: freshState(), mode: 'local' };
     default:
       return state;
   }
